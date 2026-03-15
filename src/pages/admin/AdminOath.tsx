@@ -85,7 +85,7 @@ const AdminCeremony = () => {
           <div className="flex items-center gap-3 mb-8 text-[#355E3B]">
             <ul className="list-none flex items-center gap-3">
                <li><UserPlus size={20} /></li>
-               <li><h2 className="font-bold uppercase tracking-tighter text-lg">Add Judicial Officer</h2></li>
+               <li><h2 className="font-bold uppercase tracking-tighter text-lg">Add Biography</h2></li>
             </ul>
           </div>
 
