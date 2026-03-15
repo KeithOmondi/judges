@@ -104,10 +104,10 @@ const AdminGallery = () => {
       <div className="flex justify-between items-end mb-10 border-b border-slate-200 pb-6">
         <div>
           <h1 className="text-3xl font-serif font-bold text-[#1A2F1F] tracking-tight">
-            Asset <span className="text-[#355E3B]">Management</span>
+            Photo <span className="text-[#355E3B]">Gallery</span>
           </h1>
           <p className="text-[10px] text-slate-400 font-black uppercase tracking-[0.3em] mt-1">
-            Centralized Evidence & Media Control
+            
           </p>
         </div>
         
@@ -119,7 +119,7 @@ const AdminGallery = () => {
               onChange={(e) => setFilter(e.target.value)}
               className="text-xs font-bold text-slate-600 outline-none bg-transparent cursor-pointer uppercase tracking-wider"
             >
-              <option value="all">View All Registry</option>
+              <option value="all">View All Photos/Videos</option>
               {[...new Set(items.map(i => i.category))].map(cat => (
                 <option key={cat} value={cat}>{cat.toUpperCase()}</option>
               ))}
@@ -136,7 +136,7 @@ const AdminGallery = () => {
               <div className="p-2 bg-[#355E3B]/10 rounded-lg text-[#355E3B]">
                 <FilePlus size={20} />
               </div>
-              <h2 className="text-xs font-black text-slate-700 uppercase tracking-widest">Register New Asset</h2>
+              <h2 className="text-xs font-black text-slate-700 uppercase tracking-widest">Add New Photo/Video</h2>
             </div>
 
             <form onSubmit={handleUpload} className="space-y-5">
