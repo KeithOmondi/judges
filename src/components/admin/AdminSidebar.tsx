@@ -122,7 +122,7 @@ const AdminSidebar: React.FC = () => {
               }
             >
               <PinIcon size={18} />
-              Conference Informations
+              Conference Information
             </NavLink>
 
             <NavLink
