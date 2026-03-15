@@ -139,10 +139,10 @@ const AdminCourtInfo = () => {
       <header className="border-b border-slate-200 pb-6 flex justify-between items-end">
         <div>
           <h1 className="text-[#355E3B] font-serif text-3xl font-bold italic">
-            High Court Information
+            Conference Information
           </h1>
           <p className="text-slate-500 text-sm mt-1 font-medium font-serif">
-            Registry Management System
+            Information Management System
           </p>
         </div>
         {loading && (
@@ -158,7 +158,7 @@ const AdminCourtInfo = () => {
             <div className="bg-[#355E3B]/5 px-6 py-4 border-b border-slate-100 flex items-center gap-2">
               <Gavel size={18} className="text-[#355E3B]" />
               <h2 className="font-bold text-xs uppercase tracking-widest text-[#355E3B]">
-                Court Leadership & Divisions
+                Welcome Message from the Principal Judge
               </h2>
             </div>
 
