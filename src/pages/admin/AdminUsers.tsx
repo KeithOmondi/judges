@@ -10,6 +10,9 @@ import {
   Lock,
   GraduationCap,
   Fingerprint,
+  Edit3,
+  Check,
+  X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
@@ -19,6 +22,7 @@ import {
   fetchUsers,
   updateAdminUser,
   fetchProfile,
+  editAdminDetails, // Imported new thunk
 } from "../../store/slices/adminUserSlice";
 
 type UserRole = "admin" | "judge" | "guest";
@@ -32,12 +36,16 @@ const AdminUsers = () => {
 
   const isMasterAdmin = !!MASTER_ADMIN_EMAIL && authUser?.email === MASTER_ADMIN_EMAIL;
 
-  // Form State
+  // Onboarding Form State
   const [newUserName, setNewUserName] = useState("");
   const [newUserPJ, setNewUserPJ] = useState("");
   const [newUserCohort, setNewUserCohort] = useState<string>("");
   const [newUserRole, setNewUserRole] = useState<UserRole>("guest");
   const [searchTerm, setSearchTerm] = useState("");
+
+  // --- Inline Edit State ---
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState({ name: "", pj: "", cohort: "" });
 
   useEffect(() => {
     dispatch(fetchUsers());
@@ -51,12 +59,11 @@ const AdminUsers = () => {
     }
   }, [error, dispatch]);
 
+  // --- Handlers ---
+
   const handleCreateUser = async () => {
     if (!isMasterAdmin) return toast.error("Unauthorized: Master Admin access required");
-
-    if (!newUserName.trim() || !newUserPJ.trim()) {
-      return toast.error("Name and PJ number are mandatory");
-    }
+    if (!newUserName.trim() || !newUserPJ.trim()) return toast.error("Name and PJ number are mandatory");
 
     try {
       await dispatch(
@@ -75,6 +82,34 @@ const AdminUsers = () => {
       setNewUserRole("guest");
     } catch (err: any) {
       toast.error(err || "Failed to register personnel");
+    }
+  };
+
+  const startEditing = (user: any) => {
+    setEditingId(user._id);
+    setEditForm({
+      name: user.name,
+      pj: user.pj,
+      cohort: user.cohort?.toString() || "",
+    });
+  };
+
+  const handleSaveEdit = async (id: string) => {
+    try {
+      await dispatch(
+        editAdminDetails({
+          id,
+          updates: {
+            name: editForm.name,
+            pj: editForm.pj,
+            cohort: editForm.cohort ? parseInt(editForm.cohort) : undefined,
+          },
+        })
+      ).unwrap();
+      toast.success("Personnel details updated");
+      setEditingId(null);
+    } catch (err: any) {
+      toast.error(err || "Failed to update record");
     }
   };
 
@@ -188,7 +223,7 @@ const AdminUsers = () => {
           <div className="px-6 py-5 border-b flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <Users size={20} className="text-[#355E3B]" />
-              <h2 className="font-bold text-slate-800 text-lg font-serif">Registry Directory</h2>
+              <h2 className="font-bold text-slate-800 text-lg font-serif">JUDGES LIST</h2>
               <span className="ml-2 px-2 py-0.5 bg-slate-100 text-slate-500 rounded text-[10px] font-bold uppercase">{users.length} Total</span>
             </div>
             <div className="relative">
@@ -216,14 +251,38 @@ const AdminUsers = () => {
                         <div className="h-10 w-10 rounded-xl bg-[#355E3B] flex items-center justify-center text-[#EFBF04] font-bold shadow-sm">
                           {user.name.charAt(0).toUpperCase()}
                         </div>
-                        <div>
-                          <p className="font-bold text-slate-900 text-sm">{user.name}</p>
-                          <span className="text-[10px] text-slate-500 font-bold uppercase tracking-tight">PJ: {user.pj}</span>
-                        </div>
+                        {editingId === user._id ? (
+                          <div className="space-y-1">
+                            <input 
+                              className="block w-full text-sm border-b border-[#355E3B] outline-none bg-transparent font-bold"
+                              value={editForm.name} 
+                              onChange={e => setEditForm({...editForm, name: e.target.value})} 
+                            />
+                            <input 
+                              className="block w-full text-[10px] border-b border-slate-300 outline-none bg-transparent uppercase"
+                              value={editForm.pj} 
+                              onChange={e => setEditForm({...editForm, pj: e.target.value})} 
+                            />
+                          </div>
+                        ) : (
+                          <div>
+                            <p className="font-bold text-slate-900 text-sm">{user.name}</p>
+                            <span className="text-[10px] text-slate-500 font-bold uppercase tracking-tight">PJ: {user.pj}</span>
+                          </div>
+                        )}
                       </div>
                     </td>
                     <td className="px-6 py-5 text-xs font-bold text-slate-600">
-                      {user.cohort ? `C${user.cohort}` : "N/A"}
+                      {editingId === user._id ? (
+                        <input 
+                          type="number"
+                          className="w-16 border-b border-[#355E3B] outline-none bg-transparent"
+                          value={editForm.cohort} 
+                          onChange={e => setEditForm({...editForm, cohort: e.target.value})} 
+                        />
+                      ) : (
+                        user.cohort ? `C${user.cohort}` : "N/A"
+                      )}
                     </td>
                     <td className="px-6 py-5">
                       <span className={`px-2 py-1 rounded text-[9px] font-black uppercase border ${
@@ -237,7 +296,7 @@ const AdminUsers = () => {
                     <td className="px-6 py-5">
                       <select
                         value={user.role}
-                        disabled={!isMasterAdmin || user.email === MASTER_ADMIN_EMAIL}
+                        disabled={!isMasterAdmin || user.email === MASTER_ADMIN_EMAIL || editingId === user._id}
                         onChange={(e) => handleChangeRole(user._id, e.target.value as UserRole)}
                         className="bg-white border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-bold outline-none cursor-pointer disabled:opacity-50"
                       >
@@ -247,11 +306,31 @@ const AdminUsers = () => {
                       </select>
                     </td>
                     <td className="px-6 py-5 text-right">
-                      {user.email !== MASTER_ADMIN_EMAIL && isMasterAdmin && (
-                        <button onClick={() => handleDeleteUser(user._id)} className="p-2 text-slate-400 hover:text-red-600 transition-all opacity-0 group-hover:opacity-100">
-                          <Trash2 size={18} />
-                        </button>
-                      )}
+                      <div className="flex justify-end gap-2">
+                        {editingId === user._id ? (
+                          <>
+                            <button onClick={() => handleSaveEdit(user._id)} className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg">
+                              <Check size={18} />
+                            </button>
+                            <button onClick={() => setEditingId(null)} className="p-2 text-slate-400 hover:bg-slate-50 rounded-lg">
+                              <X size={18} />
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            {isMasterAdmin && (
+                              <button onClick={() => startEditing(user)} className="p-2 text-slate-400 hover:text-[#355E3B] transition-all opacity-0 group-hover:opacity-100">
+                                <Edit3 size={18} />
+                              </button>
+                            )}
+                            {user.email !== MASTER_ADMIN_EMAIL && isMasterAdmin && (
+                              <button onClick={() => handleDeleteUser(user._id)} className="p-2 text-slate-400 hover:text-red-600 transition-all opacity-0 group-hover:opacity-100">
+                                <Trash2 size={18} />
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

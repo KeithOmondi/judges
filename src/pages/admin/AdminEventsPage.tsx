@@ -233,8 +233,8 @@ const AdminEventsPage = () => {
           <div className="bg-white rounded-[3rem] shadow-2xl w-full max-w-3xl overflow-hidden animate-in zoom-in-95 duration-300">
             <div className="p-10 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
               <div>
-                <h2 className="text-[#355E3B] font-serif text-3xl font-black">{editingEvent ? "Modify Proceeding" : "Schedule Proceeding"}</h2>
-                <p className="text-[10px] font-black text-[#C5A059] uppercase tracking-[0.2em] mt-1">Registry Entry Terminal</p>
+                <h2 className="text-[#355E3B] font-serif text-3xl font-black">{editingEvent ? "Modify Events" : "Schedule Events"}</h2>
+                <p className="text-[10px] font-black text-[#C5A059] uppercase tracking-[0.2em] mt-1">Entry Form</p>
               </div>
               <button onClick={() => setShowModal(false)} className="bg-white p-3 rounded-full shadow-sm hover:text-red-500 transition-colors"><X size={24} /></button>
             </div>
@@ -270,20 +270,13 @@ const AdminEventsPage = () => {
                 </select>
               </div>
 
-              <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 block ml-1">Seating Capacity</label>
-                <input type="number" name="capacity" value={form.capacity} onChange={handleChange} className="w-full bg-slate-50 border-2 border-transparent rounded-2xl px-5 py-4 text-sm outline-none" placeholder="Leave empty if N/A" />
-              </div>
 
               <div className="md:col-span-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 block ml-1">Court Venue/Location</label>
                 <input type="text" name="location" value={form.location} onChange={handleChange} className="w-full bg-slate-50 border-2 border-transparent rounded-2xl px-5 py-4 text-sm outline-none" />
               </div>
 
-              <div className="md:col-span-2 flex items-center gap-3 bg-slate-50 p-4 rounded-2xl">
-                <input type="checkbox" name="isMandatory" id="mand" checked={form.isMandatory} onChange={handleChange} className="w-5 h-5 accent-[#355E3B]" />
-                <label htmlFor="mand" className="text-[10px] font-black uppercase tracking-widest text-red-600 cursor-pointer">Constitutional/Mandatory Attendance Required</label>
-              </div>
+              
             </div>
 
             <div className="px-10 py-8 bg-slate-50 flex justify-end gap-4">
