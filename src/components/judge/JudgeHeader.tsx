@@ -52,7 +52,7 @@ const JudgeHeader = () => {
       <div className="flex items-center gap-3 lg:gap-4">
         <div className="p-2 lg:p-3 bg-white rounded-xl shadow-sm border-l-4 border-[#355E3B] flex flex-col justify-center">
           <h1 className="text-[#355E3B] font-serif text-sm lg:text-base font-black leading-none uppercase tracking-tighter">
-            onboarding portal
+            information portal
           </h1>
           <div className="flex items-center gap-1.5 mt-1">
             <div className="h-[1px] w-3 bg-[#C5A059]" />
@@ -124,7 +124,7 @@ const JudgeHeader = () => {
             </div>
             
             <div className="hidden sm:block text-left">
-              <p className="text-[#355E3B] text-[11px] lg:text-sm font-bold leading-none">{user?.name || "Loading..."}</p>
+              <p className="text-[#355E3B] text-[11px] lg:text-sm font-bold leading-none">Justice {user?.name || "Loading..."}</p>
               <p className="text-[#C5A059] text-[7px] lg:text-[8px] font-black uppercase tracking-widest mt-1 flex items-center gap-1">
                 <ShieldCheck size={9} strokeWidth={3} /> {user?.role || "ORHC"}
               </p>

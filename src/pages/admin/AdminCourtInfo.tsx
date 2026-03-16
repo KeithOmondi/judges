@@ -369,7 +369,7 @@ const AdminCourtInfo = () => {
               <div className="flex items-center gap-2">
                 <BookOpen size={18} className="text-[#355E3B]" />
                 <h2 className="font-bold text-xs uppercase tracking-widest text-[#355E3B]">
-                  Registry FAQs
+                  INFORMATION TO NOTE
                 </h2>
               </div>
               <button

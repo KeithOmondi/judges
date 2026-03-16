@@ -123,7 +123,7 @@ const AdminHeader: React.FC = () => {
           <div onClick={() => setIsProfileOpen(!isProfileOpen)} className="flex items-center gap-3 pl-2 cursor-pointer group">
             <div className="text-right hidden sm:block">
               <p className="text-xs font-black text-slate-800 uppercase tracking-wide group-hover:text-[#355E3B] transition-colors">
-                {user?.name || "Registrar Admin"}
+                Hon. {user?.name || "Registrar Admin"}
               </p>
               <p className="text-[10px] font-bold text-[#355E3B] uppercase tracking-tighter opacity-70">
                 {user?.role || "Authorized Personnel"}
