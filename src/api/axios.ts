@@ -5,6 +5,13 @@ export const api = axios.create({
   withCredentials: true,
 });
 
+// Placeholder for the logout function to avoid circular imports
+let logoutHandler: () => void = () => {};
+
+export const injectLogout = (handler: () => void) => {
+  logoutHandler = handler;
+};
+
 let isRefreshing = false;
 let failedQueue: any[] = [];
 
@@ -16,7 +23,6 @@ const processQueue = (error: any) => {
       prom.resolve();
     }
   });
-
   failedQueue = [];
 };
 
@@ -30,12 +36,11 @@ api.interceptors.response.use(
     }
 
     if (error.response?.status === 401 && !originalRequest._retry) {
-
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({
             resolve: () => resolve(api(originalRequest)),
-            reject,
+            reject: (err: any) => reject(err),
           });
         });
       }
@@ -52,11 +57,13 @@ api.interceptors.response.use(
 
         processQueue(null);
         return api(originalRequest);
-
       } catch (err) {
         processQueue(err);
+        
+        // Use the injected handler to clear the user
+        logoutHandler();
+        
         return Promise.reject(err);
-
       } finally {
         isRefreshing = false;
       }

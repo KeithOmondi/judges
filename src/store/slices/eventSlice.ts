@@ -16,9 +16,8 @@ export interface IEvent {
   title: string;
   description: string;
   location: string;
-  date: string;
-  time: string;
-  scheduledAt: string;
+  startDate: string; // ISO String from Backend
+  endDate: string;   // ISO String from Backend
   status: EventStatus;
   isMandatory: boolean;
   capacity?: number;
@@ -166,7 +165,6 @@ const eventSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Standard Cases first (Easier for TS to infer)
       .addCase(
         createEvent.fulfilled,
         (state, action: PayloadAction<IEvent>) => {
@@ -193,7 +191,7 @@ const eventSlice = createSlice({
         },
       )
 
-      // Matchers for Shared Logic
+      /* ---------- Matchers ---------- */
       .addMatcher(
         (action: Action): action is Action & { type: string } =>
           action.type.endsWith("/pending"),

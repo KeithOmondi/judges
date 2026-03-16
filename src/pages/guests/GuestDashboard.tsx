@@ -68,22 +68,25 @@ const GuestDashboardPage = () => {
     dispatch(fetchUserMessages({}));
   }, [dispatch]);
 
-  // Logic: Get the most relevant upcoming public event
+  // Updated Logic: Use startDate for chronological sorting
   const displayEvent = useMemo(() => {
     if (!events || events.length === 0) return null;
     const now = new Date();
     
-    // Check for ongoing events first
     const ongoing = events.find(e => e.status === "ONGOING");
     if (ongoing) return ongoing;
 
-    // Otherwise find the soonest upcoming
     return [...events]
-      .filter(e => new Date(e.date) >= new Date(now.setHours(0,0,0,0)))
-      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())[0];
+      .filter(e => new Date(e.startDate) >= new Date(now.setHours(0,0,0,0)))
+      .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime())[0];
   }, [events]);
 
   const isOngoing = displayEvent?.status === "ONGOING";
+  
+  // Date formatting helpers
+  const start = displayEvent ? new Date(displayEvent.startDate) : null;
+  const end = displayEvent ? new Date(displayEvent.endDate) : null;
+  const isMultiDay = start && end && start.toDateString() !== end.toDateString();
 
   return (
     <div className="min-h-screen bg-[#F1F3F4] text-slate-800 p-4 lg:p-8 font-sans">
@@ -185,12 +188,23 @@ const GuestDashboardPage = () => {
                 </div>
 
                 <div className="p-8">
-                    {displayEvent ? (
+                    {displayEvent && start && end ? (
                         <div className="flex flex-col md:flex-row gap-8">
                             <div className="flex-shrink-0">
-                                <div className={`w-20 h-20 bg-slate-50 border-2 rounded-2xl flex flex-col items-center justify-center shadow-inner transition-colors ${isOngoing ? 'border-red-700' : 'border-[#355E3B]'}`}>
-                                    <span className={`text-[10px] font-black uppercase ${isOngoing ? 'text-red-700' : 'text-[#355E3B]'}`}>{new Date(displayEvent.date).toLocaleString('en-us', {month: 'short'})}</span>
-                                    <span className="text-3xl font-serif font-bold text-slate-900">{new Date(displayEvent.date).getDate()}</span>
+                                <div className={`w-24 h-24 bg-slate-50 border-2 rounded-2xl flex flex-col items-center justify-center shadow-inner transition-colors ${isOngoing ? 'border-red-700' : 'border-[#355E3B]'}`}>
+                                    <span className={`text-[10px] font-black uppercase ${isOngoing ? 'text-red-700' : 'text-[#355E3B]'}`}>
+                                      {start.toLocaleString('en-us', {month: 'short'})}
+                                    </span>
+                                    <div className="flex items-baseline gap-0.5">
+                                      <span className="text-3xl font-serif font-bold text-slate-900">{start.getDate()}</span>
+                                      {isMultiDay && (
+                                        <>
+                                          <span className="text-slate-300 text-lg">/</span>
+                                          <span className="text-xl font-serif font-bold text-[#C5A059]">{end.getDate()}</span>
+                                        </>
+                                      )}
+                                    </div>
+                                    <span className="text-[9px] font-bold text-slate-400">{start.getFullYear()}</span>
                                 </div>
                             </div>
                             <div className="space-y-4">
@@ -198,7 +212,11 @@ const GuestDashboardPage = () => {
                                     <h3 className={`text-2xl font-serif font-bold leading-tight mb-2 ${isOngoing ? 'text-red-900' : 'text-[#355E3B]'}`}>{displayEvent.title}</h3>
                                     <div className="flex flex-wrap gap-4 text-xs font-bold text-slate-500 uppercase tracking-wide">
                                         <span className="flex items-center gap-1.5"><MapPin size={14} className="text-[#C5A059]"/> {displayEvent.location}</span>
-                                        <span className="flex items-center gap-1.5"><Clock size={14} className="text-[#C5A059]"/> {displayEvent.time}</span>
+                                        <span className="flex items-center gap-1.5">
+                                          <Clock size={14} className="text-[#C5A059]"/> 
+                                          {start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                          {isMultiDay && " Commencement"}
+                                        </span>
                                     </div>
                                 </div>
                                 <p className="text-slate-600 text-sm leading-relaxed max-w-xl italic">
@@ -218,13 +236,13 @@ const GuestDashboardPage = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="bg-[#C5A059]/10 border border-[#C5A059]/20 p-6 rounded-xl group hover:bg-[#C5A059]/15 transition-colors">
                     <h4 className="text-[#355E3B] font-bold text-sm mb-2 uppercase tracking-tight">High Court Info</h4>
-                    <p className="text-slate-600 text-xs mb-4 leading-normal">Wish to know more about Th High Court? Click below</p>
+                    <p className="text-slate-600 text-xs mb-4 leading-normal">Wish to know more about the High Court? Click below</p>
                     <Link to="/guest/info" className="text-[#355E3B] font-black text-[10px] uppercase underline decoration-[#C5A059] underline-offset-4">Explore Hub</Link>
                 </div>
                 <div className="bg-slate-900 text-white p-6 rounded-xl relative overflow-hidden group">
                     <div className="relative z-10">
                         <h4 className="text-[#EFBF04] font-bold text-sm mb-2 uppercase tracking-tight">Notice Board</h4>
-                        <p className="text-slate-400 text-xs mb-4 leading-normal">Check the most recent, upcoming and Past notices, don't miss out.</p>
+                        <p className="text-slate-400 text-xs mb-4 leading-normal">Check the most recent, upcoming and past notices, don't miss out.</p>
                         <Link to="/guest/notices" className="bg-[#355E3B] px-4 py-2 rounded text-[10px] font-bold uppercase hover:bg-[#447a4d] transition-colors inline-block">View Board</Link>
                     </div>
                     <FileText className="absolute -bottom-4 -right-4 text-white/5 group-hover:text-white/10 transition-colors" size={100} />

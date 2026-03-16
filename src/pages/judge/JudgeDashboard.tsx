@@ -11,6 +11,7 @@ import {
   Clock,
   Loader2,
   Activity,
+  ArrowRight,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -59,13 +60,15 @@ const JudgeDashboardPage = () => {
   const displayEvent = useMemo(() => {
     if (!events || events.length === 0) return null;
     
+    // 1. Check for active session
     const ongoing = events.find(e => e.status === "ONGOING");
     if (ongoing) return ongoing;
 
+    // 2. Find closest upcoming mandatory or regular event
     const now = new Date();
     const upcoming = [...events]
-      .filter(e => new Date(e.date) >= new Date(now.setHours(0,0,0,0)))
-      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+      .filter(e => new Date(e.startDate) >= new Date(now.setHours(0,0,0,0)))
+      .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
 
     return upcoming.find(e => e.isMandatory) || upcoming[0];
   }, [events]);
@@ -79,6 +82,11 @@ const JudgeDashboardPage = () => {
   /* -------------------- DERIVED UI STRINGS -------------------- */
   const isOngoing = displayEvent?.status === "ONGOING";
   const displayName = user?.name || "Justice";
+
+  // Date Range Formatting for the Event Card
+  const startDate = displayEvent ? new Date(displayEvent.startDate) : null;
+  const endDate = displayEvent ? new Date(displayEvent.endDate) : null;
+  const isMultiDay = startDate && endDate && startDate.toDateString() !== endDate.toDateString();
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-slate-800 p-8 font-sans">
@@ -96,7 +104,6 @@ const JudgeDashboardPage = () => {
 
         {/* STATS ROW */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* 1. NOTICES */}
           <Link to="/judge/notices">
             <StatCard
               title="Notices"
@@ -106,7 +113,6 @@ const JudgeDashboardPage = () => {
             />
           </Link>
 
-          {/* 2. MESSAGES */}
           <Link to="/judge/messages">
             <StatCard
               title="Messages"
@@ -116,17 +122,15 @@ const JudgeDashboardPage = () => {
             />
           </Link>
 
-          {/* 3. PROGRAM */}
-          <Link to="/judge/documents">
+          <Link to="/judge/events">
             <StatCard
               title="Program"
               value="View"
-              subtext="Official Schedule of Events"
+              subtext="Full Calendar of Events"
               loading={eventsLoading}
             />
           </Link>
 
-          {/* 4. EVENTS COUNT */}
           <Link to="/judge/events">
             <StatCard
               title="Events Count"
@@ -165,21 +169,25 @@ const JudgeDashboardPage = () => {
               )}
             </div>
 
-            {displayEvent ? (
+            {displayEvent && startDate && endDate ? (
               <div className="flex flex-col md:flex-row gap-8 items-start mb-8">
                 
-                {/* Date Square */}
-                <div className={`${isOngoing ? 'bg-red-800' : 'bg-[#355E3B]'} p-4 text-center min-w-[100px] rounded-sm transition-colors duration-500`}>
+                {/* Date Square - Updated for multi-day */}
+                <div className={`${isOngoing ? 'bg-red-800' : 'bg-[#355E3B]'} p-4 text-center min-w-[120px] rounded-sm transition-colors duration-500`}>
                   <p className={`${isOngoing ? 'text-red-200' : 'text-[#EFBF04]'} text-[10px] uppercase font-bold tracking-tighter`}>
-                    {new Date(displayEvent.date)
-                      .toLocaleString("en-us", { month: "short" })
-                      .toUpperCase()}
+                    {startDate.toLocaleString("en-us", { month: "short" }).toUpperCase()}
                   </p>
-                  <p className="text-white text-4xl font-serif font-bold">
-                    {new Date(displayEvent.date).getDate()}
-                  </p>
+                  <div className="flex items-center justify-center gap-1 text-white font-serif font-bold">
+                    <span className="text-4xl">{startDate.getDate()}</span>
+                    {isMultiDay && (
+                      <>
+                        <span className="text-xl text-slate-400">/</span>
+                        <span className="text-3xl text-[#EFBF04]">{endDate.getDate()}</span>
+                      </>
+                    )}
+                  </div>
                   <p className="text-slate-300 text-[10px]">
-                    {new Date(displayEvent.date).getFullYear()}
+                    {startDate.getFullYear()}
                   </p>
                 </div>
 
@@ -202,7 +210,8 @@ const JudgeDashboardPage = () => {
                     </p>
                     <p className="flex items-center gap-2">
                       <Clock size={14} className="text-[#EFBF04]" />
-                      {displayEvent.time}
+                      {startDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      {isMultiDay ? ` (Starts)` : ` - ${endDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
                     </p>
                   </div>
 
@@ -255,6 +264,10 @@ const JudgeDashboardPage = () => {
                 </p>
               )}
             </div>
+            
+            <Link to="/judge/notices" className="mt-8 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#355E3B] hover:text-[#C5A059] transition-colors">
+              All Notices <ArrowRight size={12} />
+            </Link>
           </div>
         </div>
       </div>

@@ -11,14 +11,13 @@ import {
 } from "../../store/slices/eventSlice";
 import { 
   Plus, Trash2, Edit2, Calendar, MapPin, 
-  Clock, AlertCircle, X, Search, Filter, 
-  Timer
+  Clock, X, Search, Filter, 
+  Timer, ArrowRight
 } from "lucide-react";
 import toast from "react-hot-toast";
 
-// Helper for real-time countdown calculation
-const getTimeRemaining = (targetDate: string) => {
-  const total = Date.parse(targetDate) - Date.parse(new Date().toString());
+const getTimeRemaining = (startDate: string) => {
+  const total = Date.parse(startDate) - Date.now();
   if (total <= 0) return "Started";
   const days = Math.floor(total / (1000 * 60 * 60 * 24));
   const hours = Math.floor((total / (1000 * 60 * 60)) % 24);
@@ -40,11 +39,9 @@ const AdminEventsPage = () => {
     title: "",
     description: "",
     location: "",
-    date: "",
-    time: "",
+    startDate: "",
+    endDate: "",
     status: "SCHEDULED" as EventStatus,
-    capacity: 0,
-    isMandatory: false,
   });
 
   /* ---------------- EFFECTS ---------------- */
@@ -57,12 +54,8 @@ const AdminEventsPage = () => {
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
-    const target = e.target as HTMLInputElement;
-    const { name, value, type, checked } = target;
-    setForm((prev) => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : type === "number" ? Number(value) : value,
-    }));
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
   };
 
   const openModal = (event?: IEvent) => {
@@ -72,11 +65,9 @@ const AdminEventsPage = () => {
         title: event.title,
         description: event.description,
         location: event.location,
-        date: event.date.split("T")[0],
-        time: event.time,
+        startDate: event.startDate ? new Date(event.startDate).toISOString().slice(0, 16) : "",
+        endDate: event.endDate ? new Date(event.endDate).toISOString().slice(0, 16) : "",
         status: event.status,
-        capacity: event.capacity || 0,
-        isMandatory: event.isMandatory,
       });
     } else {
       setEditingEvent(null);
@@ -84,39 +75,51 @@ const AdminEventsPage = () => {
         title: "",
         description: "",
         location: "",
-        date: "",
-        time: "",
+        startDate: "",
+        endDate: "",
         status: "SCHEDULED",
-        capacity: 0,
-        isMandatory: false,
       });
     }
     setShowModal(true);
   };
 
   const handleSubmit = async () => {
-    if (!form.title || !form.date || !form.time) {
-      return toast.error("Required: Title, Date, and Time.");
+    if (!form.title || !form.startDate || !form.endDate) {
+      return toast.error("Required: Title, Start, and End dates.");
+    }
+
+    if (new Date(form.endDate) <= new Date(form.startDate)) {
+      return toast.error("End date must be after start date.");
     }
 
     try {
       if (editingEvent) {
         await dispatch(updateEvent({ id: editingEvent._id, formData: form })).unwrap();
-        toast.success("Judicial record updated");
+        toast.success("Registry updated");
       } else {
         await dispatch(createEvent(form)).unwrap();
-        toast.success("Protocol published to registry");
+        toast.success("Protocol published");
       }
       setShowModal(false);
     } catch (err: any) {
-      toast.error(err || "Registry update failed");
+      toast.error(err || "Save failed");
     }
   };
 
   const handleDelete = (id: string) => {
-    if (window.confirm("Permanently strike this event from the High Court registry?")) {
+    if (window.confirm("Permanently strike this record from the registry?")) {
       dispatch(deleteEvent(id)).unwrap().then(() => toast.success("Record purged"));
     }
+  };
+
+  const formatDateTime = (isoString: string) => {
+    return new Date(isoString).toLocaleString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    });
   };
 
   const filteredEvents = useMemo(() => {
@@ -133,7 +136,7 @@ const AdminEventsPage = () => {
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 border-b border-slate-100 pb-10">
         <div className="space-y-1">
           <h1 className="text-[#355E3B] font-serif text-4xl font-black tracking-tight">Events</h1>
-          <p className="text-slate-500 text-[10px] font-black uppercase tracking-[0.3em]">Events scheduling and Management</p>
+          <p className="text-slate-500 text-[10px] font-black uppercase tracking-[0.3em]">Registry scheduling & Management</p>
         </div>
 
         <div className="flex flex-col sm:flex-row items-center gap-4 w-full lg:w-auto">
@@ -143,7 +146,7 @@ const AdminEventsPage = () => {
               onChange={(e) => setActiveFilter(e.target.value as EventFilter)}
               className="appearance-none w-full bg-slate-100 border-none rounded-xl pl-10 pr-10 py-2.5 text-[11px] font-black uppercase tracking-wider text-slate-600 outline-none focus:ring-2 focus:ring-[#355E3B]/10 cursor-pointer"
             >
-              <option value="ALL">All Events</option>
+              <option value="ALL">All Records</option>
               <option value="UPCOMING">Upcoming</option>
               <option value="PAST">Archive</option>
             </select>
@@ -153,7 +156,7 @@ const AdminEventsPage = () => {
           <div className="relative w-full sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input 
-              type="text" placeholder="Search title or venue..."
+              type="text" placeholder="Search..."
               className="w-full bg-slate-100 border-none rounded-xl pl-10 pr-4 py-2.5 text-sm focus:ring-2 focus:ring-[#355E3B]/10 outline-none"
               value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -181,7 +184,6 @@ const AdminEventsPage = () => {
           filteredEvents.map((event) => (
             <div key={event._id} className="bg-white border border-slate-200 p-6 rounded-[2.5rem] hover:shadow-2xl hover:shadow-slate-200/50 transition-all group relative overflow-hidden flex flex-col lg:flex-row items-center gap-8">
               
-              {/* Status Ribbon */}
               <div className={`absolute left-0 top-0 bottom-0 w-1.5 ${
                 event.status === 'CANCELLED' ? 'bg-red-500' : 
                 event.status === 'COMPLETED' ? 'bg-blue-500' : 'bg-[#355E3B]'
@@ -190,30 +192,33 @@ const AdminEventsPage = () => {
               <div className="flex items-center gap-6 w-full lg:w-auto">
                 <div className="bg-[#355E3B] text-white p-6 rounded-[2rem] text-center min-w-[120px] shadow-lg shadow-[#355E3B]/20">
                   <p className="text-[10px] font-black uppercase opacity-60 tracking-widest mb-1">
-                    {new Date(event.date).toLocaleString('en-US', { month: 'short' })}
+                    {new Date(event.startDate).toLocaleString('en-US', { month: 'short' })}
                   </p>
-                  <p className="text-4xl font-serif font-black">{new Date(event.date).getDate()}</p>
+                  <p className="text-4xl font-serif font-black">{new Date(event.startDate).getDate()}</p>
                 </div>
                 
                 <div className="space-y-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className={`text-[9px] font-black px-2.5 py-1 rounded-full border uppercase tracking-widest ${
-                      event.status === 'SCHEDULED' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 
-                      event.status === 'CANCELLED' ? 'bg-red-50 text-red-600 border-red-100' : 'bg-slate-50 text-slate-600 border-slate-100'
-                    }`}>
-                      {event.status}
-                    </span>
-                    {event.isMandatory && (
-                      <span className="flex items-center gap-1 text-[9px] font-black text-[#C5A059] bg-[#C5A059]/5 px-2.5 py-1 rounded-full border border-[#C5A059]/10 uppercase tracking-widest">
-                        <AlertCircle size={10} /> Mandatory
-                      </span>
-                    )}
-                  </div>
+                  <span className={`inline-block text-[9px] font-black px-2.5 py-1 rounded-full border uppercase tracking-widest ${
+                    event.status === 'SCHEDULED' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 
+                    event.status === 'CANCELLED' ? 'bg-red-50 text-red-600 border-red-100' : 'bg-slate-50 text-slate-600 border-slate-100'
+                  }`}>
+                    {event.status}
+                  </span>
                   <h3 className="text-[#355E3B] text-2xl font-bold group-hover:text-[#C5A059] transition-colors">{event.title}</h3>
-                  <div className="flex flex-wrap items-center gap-5 text-slate-400">
-                    <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase"><Clock size={14} className="text-[#C5A059]" /> {event.time}</span>
+                  
+                  <div className="flex flex-wrap items-center gap-4 text-slate-500">
+                    {/* START & END DATE DISPLAY */}
+                    <div className="flex items-center gap-3 bg-slate-50 px-4 py-2 rounded-xl border border-slate-100">
+                      <Clock size={14} className="text-[#C5A059]" />
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
+                        <span className="text-[10px] font-black uppercase tracking-tighter">{formatDateTime(event.startDate)}</span>
+                        <ArrowRight size={12} className="hidden sm:block text-slate-300" />
+                        <span className="text-[10px] font-black uppercase tracking-tighter text-slate-400">{formatDateTime(event.endDate)}</span>
+                      </div>
+                    </div>
+
                     <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase"><MapPin size={14} className="text-[#C5A059]" /> {event.location}</span>
-                    <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase"><Timer size={14} className="text-[#355E3B]" /> {getTimeRemaining(event.scheduledAt)}</span>
+                    <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase"><Timer size={14} className="text-[#355E3B]" /> {getTimeRemaining(event.startDate)}</span>
                   </div>
                 </div>
               </div>
@@ -233,31 +238,31 @@ const AdminEventsPage = () => {
           <div className="bg-white rounded-[3rem] shadow-2xl w-full max-w-3xl overflow-hidden animate-in zoom-in-95 duration-300">
             <div className="p-10 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
               <div>
-                <h2 className="text-[#355E3B] font-serif text-3xl font-black">{editingEvent ? "Modify Events" : "Schedule Events"}</h2>
-                <p className="text-[10px] font-black text-[#C5A059] uppercase tracking-[0.2em] mt-1">Entry Form</p>
+                <h2 className="text-[#355E3B] font-serif text-3xl font-black">{editingEvent ? "Modify Entry" : "Schedule Entry"}</h2>
+                <p className="text-[10px] font-black text-[#C5A059] uppercase tracking-[0.2em] mt-1">Registry Record Form</p>
               </div>
               <button onClick={() => setShowModal(false)} className="bg-white p-3 rounded-full shadow-sm hover:text-red-500 transition-colors"><X size={24} /></button>
             </div>
 
             <div className="p-10 grid grid-cols-1 md:grid-cols-2 gap-6 max-h-[65vh] overflow-y-auto">
               <div className="md:col-span-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 block ml-1">Case/Event Title</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 block ml-1">Title</label>
                 <input type="text" name="title" value={form.title} onChange={handleChange} className="w-full bg-slate-50 border-2 border-transparent focus:border-[#C5A059]/30 rounded-2xl px-5 py-4 text-sm outline-none" />
               </div>
 
               <div className="md:col-span-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 block ml-1">Brief Description</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 block ml-1">Description</label>
                 <textarea name="description" value={form.description} onChange={handleChange} rows={3} className="w-full bg-slate-50 border-2 border-transparent focus:border-[#C5A059]/30 rounded-2xl px-5 py-4 text-sm outline-none resize-none" />
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 block ml-1">Date</label>
-                <input type="date" name="date" value={form.date} onChange={handleChange} className="w-full bg-slate-50 border-2 border-transparent rounded-2xl px-5 py-4 text-sm outline-none" />
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 block ml-1">Start Date & Time</label>
+                <input type="datetime-local" name="startDate" value={form.startDate} onChange={handleChange} className="w-full bg-slate-50 border-2 border-transparent rounded-2xl px-5 py-4 text-sm outline-none" />
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 block ml-1">Time</label>
-                <input type="time" name="time" value={form.time} onChange={handleChange} className="w-full bg-slate-50 border-2 border-transparent rounded-2xl px-5 py-4 text-sm outline-none" />
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 block ml-1">End Date & Time</label>
+                <input type="datetime-local" name="endDate" value={form.endDate} onChange={handleChange} className="w-full bg-slate-50 border-2 border-transparent rounded-2xl px-5 py-4 text-sm outline-none" />
               </div>
 
               <div>
@@ -270,13 +275,10 @@ const AdminEventsPage = () => {
                 </select>
               </div>
 
-
-              <div className="md:col-span-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 block ml-1">Court Venue/Location</label>
+              <div className="md:col-span-1">
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 block ml-1">Venue / Location</label>
                 <input type="text" name="location" value={form.location} onChange={handleChange} className="w-full bg-slate-50 border-2 border-transparent rounded-2xl px-5 py-4 text-sm outline-none" />
               </div>
-
-              
             </div>
 
             <div className="px-10 py-8 bg-slate-50 flex justify-end gap-4">

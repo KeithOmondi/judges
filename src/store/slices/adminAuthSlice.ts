@@ -1,4 +1,4 @@
-// src/store/slices/authSlice.ts
+// src/store/slices/adminAuthSlice.ts
 import {
   createSlice,
   createAsyncThunk,
@@ -37,7 +37,6 @@ const initialState: AuthState = {
 =========================== */
 
 /* ---------- LOGIN (PJ-only) ---------- */
-
 export const loginUser = createAsyncThunk<
   User,
   { pj: string },
@@ -47,13 +46,12 @@ export const loginUser = createAsyncThunk<
     const res = await api.post("/auth/login", { pj }, { withCredentials: true });
     return res.data.user;
   } catch (err: any) {
-    const message = err.response?.data?.message || "Invalid pj number.";
+    const message = err.response?.data?.message || "Invalid PJ number.";
     return rejectWithValue({ message });
   }
 });
 
 /* ---------- SESSION REFRESH ---------- */
-
 export const refreshUser = createAsyncThunk<User, void, { rejectValue: string }>(
   "auth/refreshUser",
   async (_, { rejectWithValue }) => {
@@ -67,7 +65,6 @@ export const refreshUser = createAsyncThunk<User, void, { rejectValue: string }>
 );
 
 /* ---------- LOGOUT ---------- */
-
 export const logoutUser = createAsyncThunk<void, void, { rejectValue: string }>(
   "auth/logoutUser",
   async (_, { rejectWithValue }) => {
@@ -91,11 +88,10 @@ const authSlice = createSlice({
     clearError: (state) => {
       state.error = null;
     },
-
     clearUser: (state) => {
       state.user = null;
+      state.isInitialized = true; // Set to true so ProtectedRoute doesn't hang if user is cleared
     },
-
     resetAuthFlags: (state) => {
       state.error = null;
     },
@@ -103,59 +99,52 @@ const authSlice = createSlice({
 
   extraReducers: (builder: ActionReducerMapBuilder<AuthState>) => {
     builder
-
       /* ---------- LOGIN ---------- */
-
       .addCase(loginUser.pending, (state) => {
         state.loading = true;
         state.error = null;
       })
-
       .addCase(loginUser.fulfilled, (state, action) => {
         state.loading = false;
         state.user = action.payload;
         state.error = null;
+        state.isInitialized = true; // CRITICAL: Opens the ProtectedRoute gate after manual login
       })
-
       .addCase(loginUser.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload?.message || "Login failed";
+        state.isInitialized = true; // Even on failure, we are now "initialized"
       })
 
       /* ---------- REFRESH ---------- */
-
       .addCase(refreshUser.pending, (state) => {
         state.loading = true;
       })
-
       .addCase(refreshUser.fulfilled, (state, action) => {
         state.loading = false;
         state.user = action.payload;
-        state.isInitialized = true;
+        state.isInitialized = true; // Successfully restored session
       })
-
       .addCase(refreshUser.rejected, (state) => {
         state.loading = false;
         state.user = null;
-        state.isInitialized = true;
+        state.isInitialized = true; // Finished checking, no session found
       })
 
       /* ---------- LOGOUT ---------- */
-
       .addCase(logoutUser.pending, (state) => {
         state.loading = true;
       })
-
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;
         state.loading = false;
         state.error = null;
         state.isInitialized = true;
       })
-
       .addCase(logoutUser.rejected, (state) => {
         state.loading = false;
         state.user = null;
+        state.isInitialized = true;
       });
   },
 });
