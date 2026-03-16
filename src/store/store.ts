@@ -15,8 +15,6 @@ import userChatReducer from "./slices/userChatSlice";
 import pushReducer from "./slices/pushSlice";
 import ceremonyReducer from "./slices/swearingPreferenceSlice";
 import gReducer from "./slices/gSlice";
-import guestCourtInfoReducer from "./slices/guests/guestCourtInfoSlice";
-import guestMessagesReducer from "./slices/guests/guestMessagesSlice";
 import galleryReducer from "./slices/gallerySlice";
 
 export const store = configureStore({
@@ -33,8 +31,6 @@ export const store = configureStore({
     push: pushReducer,
     ceremony: ceremonyReducer,
     g: gReducer,
-    guestCourtInfo: guestCourtInfoReducer,
-    guestMessages: guestMessagesReducer,
     gallery: galleryReducer,
   },
 });
