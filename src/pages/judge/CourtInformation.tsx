@@ -179,7 +179,7 @@ const CourtInformation: React.FC = () => {
         </div>
       </section>
 
-      <div className="text-[#355E3B] text-center font-serif text-2xl font-bold italic shrink-0">For inquiries/Clarification please contact</div>
+      <div className="text-[#355E3B] text-center font-serif text-2xl font-bold italic shrink-0">For inquiries/clarification please contact</div>
 
       {/* CONTACTS SECTION */}
       <section className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
