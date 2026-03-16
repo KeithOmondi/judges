@@ -9,11 +9,11 @@ import {
   Clock,
   Download,
   Filter,
-  MoreHorizontal,
   FileText,
   TrendingUp,
   AlertCircle,
   MapPin,
+  ArrowRight,
 } from "lucide-react";
 
 // Thunks
@@ -47,7 +47,6 @@ const AdminDashboard = () => {
   // 3. Calculate Real-Time Stats
   const totalJudges = users?.filter((u: IUser) => u?.role === "judge").length || 0;
   
-  // Stats check based on the new startDate logic
   const upcomingEventsCount = events?.filter((e: IEvent) => 
     e?.status === "SCHEDULED" || e?.status === "ONGOING"
   ).length || 0;
@@ -85,11 +84,11 @@ const AdminDashboard = () => {
     },
   ];
 
-  // Helper to format Date and Time separately from the ISO string
-  const formatEventTime = (isoString: string) => {
+  // Helper to format Date and Time separately
+  const formatDateTime = (isoString: string) => {
     const dateObj = new Date(isoString);
     return {
-      date: dateObj.toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' }),
+      date: dateObj.toLocaleDateString('en-KE', { day: 'numeric', month: 'short' }),
       time: dateObj.toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit', hour12: true })
     };
   };
@@ -128,11 +127,11 @@ const AdminDashboard = () => {
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
-        {/* RECENT EVENTS TABLE */}
+        {/* UPCOMING EVENTS TABLE */}
         <div className="xl:col-span-2 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
           <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
             <h3 className="text-[#355E3B] text-xs font-black uppercase tracking-widest flex items-center gap-2">
-              <Calendar size={16} /> Upcoming Events
+              <Calendar size={16} /> UPCOMING EVENTS
             </h3>
             <div className="flex gap-2">
               <button className="text-slate-400 hover:text-[#355E3B]"><Filter size={16} /></button>
@@ -142,63 +141,68 @@ const AdminDashboard = () => {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/30 text-[9px] font-black uppercase tracking-widest text-slate-400">
-                  <th className="px-6 py-4">Event Title</th>
+                  <th className="px-6 py-4">Event Details</th>
                   <th className="px-6 py-4">Location</th>
-                  <th className="px-6 py-4">Start Date & Time</th>
+                  <th className="px-6 py-4">Start Date</th>
+                  <th className="px-6 py-4">End Date</th>
                   <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
-                {events.slice(0, 5).map((event: IEvent) => {
-                  const { date, time } = formatEventTime(event.startDate);
+                {events.slice(0, 6).map((event: IEvent) => {
+                  const start = formatDateTime(event.startDate);
+                  const end = formatDateTime(event.endDate);
+                  
                   return (
                     <tr key={event._id} className="hover:bg-slate-50/80 transition-colors group">
                       <td className="px-6 py-4">
                         <div className="flex flex-col">
-                          <span className="font-bold text-[#355E3B] text-sm">{event.title}</span>
+                          <span className="font-bold text-[#355E3B] text-sm group-hover:underline cursor-pointer">{event.title}</span>
                           {event.isMandatory && (
-                             <span className="text-[8px] text-red-500 font-black uppercase">Mandatory</span>
+                             <span className="text-[8px] text-red-500 font-black uppercase mt-0.5 tracking-tighter italic">Mandatory Attendance</span>
                           )}
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <div className="flex items-center gap-1 text-xs text-slate-600">
-                          <MapPin size={12} className="text-slate-400" />
+                        <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium">
+                          <MapPin size={13} className="text-[#C5A059]" />
                           {event.location}
                         </div>
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex flex-col">
-                          <span className="text-[10px] font-bold text-slate-700">{date}</span>
-                          <span className="text-[9px] font-medium text-slate-400 uppercase">{time}</span>
+                          <span className="text-[10px] font-bold text-slate-700">{start.date}</span>
+                          <span className="text-[9px] font-medium text-slate-400 uppercase tracking-tighter">{start.time}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <span className={`px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-widest 
-                          ${event.status === "SCHEDULED" ? "bg-blue-50 text-blue-700" : 
-                            event.status === "ONGOING" ? "bg-emerald-50 text-emerald-700 animate-pulse" : 
-                            "bg-slate-50 text-slate-600"}`}>
+                        <div className="flex flex-col">
+                          <span className="text-[10px] font-bold text-slate-700">{end.date}</span>
+                          <span className="text-[9px] font-medium text-slate-400 uppercase tracking-tighter">{end.time}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={`px-2.5 py-1 rounded text-[9px] font-black uppercase tracking-widest border 
+                          ${event.status === "SCHEDULED" ? "bg-blue-50 text-blue-700 border-blue-100" : 
+                            event.status === "ONGOING" ? "bg-emerald-50 text-emerald-700 border-emerald-100 animate-pulse" : 
+                            "bg-slate-50 text-slate-600 border-slate-100"}`}>
                           {event.status}
                         </span>
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <button className="p-2 text-slate-400 hover:text-[#355E3B] transition-colors"><MoreHorizontal size={16} /></button>
                       </td>
                     </tr>
                   );
                 })}
                 {events.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-6 py-10 text-center text-slate-400 text-xs italic">No upcoming events scheduled.</td>
+                    <td colSpan={5} className="px-6 py-10 text-center text-slate-400 text-xs italic">No upcoming events found in registry records.</td>
                   </tr>
                 )}
               </tbody>
             </table>
           </div>
           <div className="p-4 bg-slate-50 border-t border-slate-100 text-center">
-            <Link to="/admin/event" className="text-[10px] font-black uppercase tracking-widest text-[#355E3B] hover:underline">
-              View Event Calendar
+            <Link to="/admin/event" className="text-[10px] font-black uppercase tracking-widest text-[#355E3B] hover:text-[#C5A059] flex items-center justify-center gap-2 transition-colors">
+              Access Full Judicial Calendar <ArrowRight size={12} />
             </Link>
           </div>
         </div>
@@ -214,7 +218,7 @@ const AdminDashboard = () => {
             </span>
           </div>
           <div className="p-2 divide-y divide-slate-50 max-h-[400px] overflow-y-auto">
-            {notices.slice(0, 5).map((doc: INotice) => (
+            {notices.slice(0, 6).map((doc: INotice) => (
               <div key={doc._id} className="p-4 hover:bg-slate-50 transition-all rounded-xl group relative">
                 <div className="flex items-start gap-4">
                   <div className={`p-2 rounded-lg transition-colors ${doc.isUrgent ? 'bg-red-50 text-red-500' : 'bg-slate-100 text-slate-400 group-hover:bg-[#355E3B]/10 group-hover:text-[#355E3B]'}`}>

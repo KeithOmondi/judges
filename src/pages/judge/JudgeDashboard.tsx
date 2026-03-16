@@ -172,8 +172,8 @@ const JudgeDashboardPage = () => {
             {displayEvent && startDate && endDate ? (
               <div className="flex flex-col md:flex-row gap-8 items-start mb-8">
                 
-                {/* Date Square - Updated for multi-day */}
-                <div className={`${isOngoing ? 'bg-red-800' : 'bg-[#355E3B]'} p-4 text-center min-w-[120px] rounded-sm transition-colors duration-500`}>
+                {/* Date Square */}
+                <div className={`${isOngoing ? 'bg-red-800' : 'bg-[#355E3B]'} p-4 text-center min-w-[140px] rounded-sm transition-colors duration-500`}>
                   <p className={`${isOngoing ? 'text-red-200' : 'text-[#EFBF04]'} text-[10px] uppercase font-bold tracking-tighter`}>
                     {startDate.toLocaleString("en-us", { month: "short" }).toUpperCase()}
                   </p>
@@ -203,19 +203,30 @@ const JudgeDashboardPage = () => {
                     )}
                   </div>
 
-                  <div className="space-y-2 text-sm text-slate-600 font-medium">
-                    <p className="flex items-center gap-2">
-                      <MapPin size={14} className="text-[#EFBF04]" />
-                      {displayEvent.location}
-                    </p>
-                    <p className="flex items-center gap-2">
-                      <Clock size={14} className="text-[#EFBF04]" />
-                      {startDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      {isMultiDay ? ` (Starts)` : ` - ${endDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
-                    </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-slate-600 font-medium">
+                    <div className="space-y-2">
+                        <p className="flex items-center gap-2">
+                            <MapPin size={14} className="text-[#EFBF04]" />
+                            {displayEvent.location}
+                        </p>
+                        <p className="flex items-center gap-2">
+                            <Clock size={14} className="text-[#EFBF04]" />
+                            <span className="text-[#355E3B] font-bold">Start:</span> {startDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </p>
+                    </div>
+                    <div className="space-y-2 border-l border-slate-100 pl-4">
+                         <p className="flex items-center gap-2">
+                            <Calendar size={14} className="text-[#EFBF04]" />
+                            {isMultiDay ? "Multi-day Session" : "Single-day Session"}
+                        </p>
+                        <p className="flex items-center gap-2">
+                            <Clock size={14} className="text-[#EFBF04]" />
+                            <span className="text-[#355E3B] font-bold">End:</span> {endDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </p>
+                    </div>
                   </div>
 
-                  <p className="text-slate-500 text-sm max-w-md leading-relaxed italic">
+                  <p className="text-slate-500 text-sm max-w-md leading-relaxed italic border-t border-slate-50 pt-4">
                     {displayEvent.description || "Official judicial assignment details."}
                   </p>
                 </div>
