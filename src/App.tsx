@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { BrowserRouter } from "react-router-dom";
 import { Provider, useDispatch, useSelector } from "react-redux";
 import { Toaster } from "react-hot-toast";
+import { Loader2 } from "lucide-react";
 
 import AppRoutes from "./routes/AppRoutes";
 import { store, type AppDispatch, type RootState } from "./store/store";
@@ -15,21 +16,24 @@ import { disconnectSocket, initSocket } from "./services/socket";
 const AppContent = () => {
   const dispatch = useDispatch<AppDispatch>();
   const socketInitialized = useRef(false);
+  const authChecked = useRef(false); // Prevents double-invoking in StrictMode
 
-  const user = useSelector((state: RootState) => state.auth.user);
+  const { user, isInitialized } = useSelector((state: RootState) => state.auth);
 
   /* =====================================================
-     AUTH SESSION RESTORE (COOKIE BASED)
+      AUTH SESSION RESTORE (FAST INITIALIZATION)
   ===================================================== */
-
   useEffect(() => {
-    dispatch(refreshUser()).unwrap().catch(() => {});
+    if (!authChecked.current) {
+      authChecked.current = true;
+      // We unwrap so we can handle the end of the loading state immediately
+      dispatch(refreshUser());
+    }
   }, [dispatch]);
 
   /* =====================================================
-     SOCKET MANAGEMENT
+      SOCKET MANAGEMENT
   ===================================================== */
-
   useEffect(() => {
     if (!user?._id) {
       disconnectSocket();
@@ -37,12 +41,24 @@ const AppContent = () => {
       return;
     }
 
-    if (socketInitialized.current) return;
-
-    initSocket(user._id);
-    socketInitialized.current = true;
-
+    if (!socketInitialized.current) {
+      initSocket(user._id);
+      socketInitialized.current = true;
+    }
   }, [user]);
+
+  // Show a global loader ONLY for the split second it takes to check the cookie
+  // This prevents the ProtectedRoute from glitching or hanging
+  if (!isInitialized) {
+    return (
+      <div className="min-h-screen bg-[#060b13] flex flex-col items-center justify-center gap-4">
+        <Loader2 className="animate-spin text-[#c5a059]" size={40} />
+        <p className="text-[10px] font-black text-gray-500 uppercase tracking-[0.3em]">
+          Initializing...
+        </p>
+      </div>
+    );
+  }
 
   return <AppRoutes />;
 };
@@ -50,14 +66,11 @@ const AppContent = () => {
 /* =====================================================
    ROOT APP
 ===================================================== */
-
 const App = () => {
   return (
     <Provider store={store}>
       <BrowserRouter>
-
         <AppContent />
-
         <Toaster
           position="top-right"
           toastOptions={{
@@ -69,7 +82,6 @@ const App = () => {
             },
           }}
         />
-
       </BrowserRouter>
     </Provider>
   );

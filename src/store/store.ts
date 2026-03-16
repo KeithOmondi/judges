@@ -1,20 +1,23 @@
 // admin/src/store/index.ts
 import { configureStore } from "@reduxjs/toolkit";
+import { injectLogout } from "../api/axios"; // Import the injector
+import { clearUser } from "./slices/adminAuthSlice"; // Import the clear action
+
 import authReducer from "./slices/adminAuthSlice";
-import adminChatReducer from "./slices/adminMessageSlice"
-import usersReducer from "./slices/adminUserSlice"
-import filesReducer from "./slices/filesSlice"
-import courtReducer from "./slices/courtInformationSlice"
-import guestReducer from "./slices/guestSlice"
-import noticesReducer from "./slices/noticeSlice"
-import eventsReducer from "./slices/eventSlice"
-import userChatReducer from "./slices/userChatSlice"
-import pushReducer from "./slices/pushSlice"
-import ceremonyReducer from "./slices/swearingPreferenceSlice"
-import  gReducer from "./slices/gSlice"
-import guestCourtInfoReducer from "./slices/guests/guestCourtInfoSlice"
-import guestMessagesReducer from "./slices/guests/guestMessagesSlice"
-import galleryReducer from "./slices/gallerySlice"
+import adminChatReducer from "./slices/adminMessageSlice";
+import usersReducer from "./slices/adminUserSlice";
+import filesReducer from "./slices/filesSlice";
+import courtReducer from "./slices/courtInformationSlice";
+import guestReducer from "./slices/guestSlice";
+import noticesReducer from "./slices/noticeSlice";
+import eventsReducer from "./slices/eventSlice";
+import userChatReducer from "./slices/userChatSlice";
+import pushReducer from "./slices/pushSlice";
+import ceremonyReducer from "./slices/swearingPreferenceSlice";
+import gReducer from "./slices/gSlice";
+import guestCourtInfoReducer from "./slices/guests/guestCourtInfoSlice";
+import guestMessagesReducer from "./slices/guests/guestMessagesSlice";
+import galleryReducer from "./slices/gallerySlice";
 
 export const store = configureStore({
   reducer: {
@@ -28,13 +31,21 @@ export const store = configureStore({
     events: eventsReducer,
     userChat: userChatReducer,
     push: pushReducer,
-     ceremony: ceremonyReducer,
+    ceremony: ceremonyReducer,
     g: gReducer,
     guestCourtInfo: guestCourtInfoReducer,
     guestMessages: guestMessagesReducer,
-    gallery: galleryReducer
-    // add other slices here
+    gallery: galleryReducer,
   },
+});
+
+/* =====================================================
+    LINK INTERCEPTOR TO STORE
+   ===================================================== */
+// This injects the ability to clear the user state directly 
+// from the axios interceptor when a session expires.
+injectLogout(() => {
+  store.dispatch(clearUser());
 });
 
 // Types for TypeScript

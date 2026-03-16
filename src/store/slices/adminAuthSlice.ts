@@ -90,7 +90,8 @@ const authSlice = createSlice({
     },
     clearUser: (state) => {
       state.user = null;
-      state.isInitialized = true; // Set to true so ProtectedRoute doesn't hang if user is cleared
+      state.loading = false; // Stop any active loaders
+      state.isInitialized = true; // Gate is opened
     },
     resetAuthFlags: (state) => {
       state.error = null;
@@ -108,12 +109,12 @@ const authSlice = createSlice({
         state.loading = false;
         state.user = action.payload;
         state.error = null;
-        state.isInitialized = true; // CRITICAL: Opens the ProtectedRoute gate after manual login
+        state.isInitialized = true;
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload?.message || "Login failed";
-        state.isInitialized = true; // Even on failure, we are now "initialized"
+        state.isInitialized = true;
       })
 
       /* ---------- REFRESH ---------- */
@@ -123,12 +124,12 @@ const authSlice = createSlice({
       .addCase(refreshUser.fulfilled, (state, action) => {
         state.loading = false;
         state.user = action.payload;
-        state.isInitialized = true; // Successfully restored session
+        state.isInitialized = true;
       })
       .addCase(refreshUser.rejected, (state) => {
         state.loading = false;
         state.user = null;
-        state.isInitialized = true; // Finished checking, no session found
+        state.isInitialized = true; // Crucial: Stop hanging if no session exists
       })
 
       /* ---------- LOGOUT ---------- */
