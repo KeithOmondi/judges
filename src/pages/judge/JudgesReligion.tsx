@@ -135,13 +135,14 @@ const JudgesReligion = () => {
   }, [dispatch]);
 
   const tabs = [
+    { id: "PROGRAM", label: "Ceremony Program", icon: <Calendar size={14} /> },
     { id: "BIO", label: "Bios", icon: <User size={14} /> },
     {
       id: "PRESENTATION",
       label: "Presentations",
       icon: <PresentationIcon size={14} />,
     },
-    { id: "PROGRAM", label: "Ceremony Program", icon: <Calendar size={14} /> },
+    
   ];
 
   if (loading && judges.length === 0) {
