@@ -1,331 +1,287 @@
-import { useEffect, useState, useRef, useCallback, useMemo } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import {
   fetchUserGroups,
   fetchUserMessages,
-  sendUserMessage,
-  receiveMessage,
   resetChatMessages,
+  markThreadAsRead,
 } from "../../store/slices/userChatSlice";
 import {
-  Send,
   ShieldCheck,
   UserCircle,
-  Search,
   Scale,
   Megaphone,
+  X,
+  CheckCheck,
+  Search,
+  ChevronLeft,
 } from "lucide-react";
-import { getSocket } from "../../services/socket";
-import type { Message } from "../../store/slices/userChatSlice";
 
-const JudgeMessagePage = () => {
+interface JudgeMessageProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+}
+
+const JudgeMessagePage = ({ isOpen = true, onClose }: JudgeMessageProps) => {
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  
+  // Selectors
   const userId = useAppSelector((state) => state.auth.user?._id);
   const { chatMessages, groups } = useAppSelector((state) => state.userChat);
 
+  // Local State
+  const [activeTab, setActiveTab] = useState<"broadcast" | "private">("broadcast");
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
-  const [messageInput, setMessageInput] = useState("");
-  const [mobileView, setMobileView] = useState<"list" | "chat">("list");
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  
+  // Ref to track groups for the interval without triggering re-runs
+  const groupsRef = useRef(groups);
+  useEffect(() => { groupsRef.current = groups; }, [groups]);
 
-  /* ================= DISPLAY NAME NORMALIZER ================= */
-  const getDisplayName = (name?: string) => {
-    if (!name) return "ORHC Team";
-    const lower = name.toLowerCase();
-    if (
-      lower.includes("registry") ||
-      lower.includes("orh team") ||
-      lower.includes("orhc") ||
-      lower.includes("admin") ||
-      lower.includes("team")
-    ) {
-      return "ORHC Team";
-    }
-    return name;
+  /* --- Navigation & Closing --- */
+  const handleClose = () => {
+    setActiveChatId(null);
+    onClose ? onClose() : navigate(-1);
   };
 
-  /* ================= SOCKET LOGIC ================= */
+  /* ================= DATA FETCHING & POLLING ================= */
   useEffect(() => {
-    const socket = getSocket();
-    if (!socket) return;
+    if (!isOpen) return;
 
-    if (activeChatId) {
-      socket.emit("join_chat", activeChatId);
-    }
-
-    const handleNewMessage = (msg: Message) => {
-      // Defensive ID extraction
-      const msgSenderId =
-        typeof msg.sender === "string" ? msg.sender : msg.sender?._id;
-      const msgReceiverId =
-        typeof msg.receiver === "string" ? msg.receiver : msg.receiver?._id;
-
-      // Check if message belongs in current view
-      const isCurrentChat =
-        msg.group === activeChatId ||
-        msgSenderId === activeChatId ||
-        msgReceiverId === userId || // Message sent to me
-        (activeChat?.type === "broadcast" && msg.isBroadcast);
-
-      if (isCurrentChat) {
-        dispatch(receiveMessage(msg));
-      }
-    };
-
-    socket.on("message:new", handleNewMessage);
-    socket.on("message:broadcast", handleNewMessage);
-
-    return () => {
-      socket.off("message:new", handleNewMessage);
-      socket.off("message:broadcast", handleNewMessage);
-    };
-  }, [activeChatId, dispatch, userId]);
-
-  /* ================= DATA FETCHING ================= */
-  useEffect(() => {
+    // Initial load
     dispatch(fetchUserGroups());
-  }, [dispatch]);
 
-  const activeChat = useMemo(
-    () => groups.find((g) => g._id === activeChatId),
-    [groups, activeChatId],
-  );
+    const interval = setInterval(() => {
+      dispatch(fetchUserGroups());
+      
+      if (activeChatId) {
+        const currentGroup = groupsRef.current.find(g => g._id === activeChatId);
+        if (currentGroup) {
+          dispatch(fetchUserMessages(
+            currentGroup.type === "broadcast" ? { isBroadcast: true } : { receiver: userId }
+          ));
+        }
+      }
+    }, 5000);
 
+    return () => clearInterval(interval);
+  }, [dispatch, isOpen, activeChatId, userId]); 
+
+  /* ================= MARK AS READ LOGIC ================= */
   useEffect(() => {
-    if (!activeChatId) return;
-
-    dispatch(resetChatMessages());
-
-    if (activeChat?.type === "broadcast") {
-      dispatch(fetchUserMessages({ isBroadcast: true }));
-    } else if (activeChat?.type === "private") {
-      dispatch(fetchUserMessages({ receiver: activeChatId }));
-    } else {
-      dispatch(fetchUserMessages({ group: activeChatId }));
+    if (!activeChatId || !isOpen) return;
+    
+    const currentGroup = groups.find(g => g._id === activeChatId);
+    if (currentGroup && (currentGroup.unreadCount ?? 0) > 0) {
+      dispatch(markThreadAsRead({ 
+        channelId: activeChatId, 
+        type: currentGroup.type as "broadcast" | "private" 
+      }));
     }
+  }, [activeChatId, dispatch, groups, isOpen]);
 
-    setMobileView("chat");
-  }, [activeChatId, dispatch, activeChat?.type]);
+  /* ================= MEMOIZED UI DATA ================= */
+  const counts = useMemo(() => ({
+    broadcast: groups.filter(g => g.type === "broadcast").reduce((acc, g) => acc + (g.unreadCount ?? 0), 0),
+    private: groups.filter(g => g.type === "private").reduce((acc, g) => acc + (g.unreadCount ?? 0), 0)
+  }), [groups]);
 
-  /* ================= UTILITIES ================= */
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  const filteredGroups = useMemo(() => 
+    groups.filter(g => g.type === activeTab), 
+  [groups, activeTab]);
+
+  // Auto-scroll to bottom on new messages
+  useEffect(() => { 
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); 
   }, [chatMessages]);
 
-  const isReplyDisabled =
-    activeChat?.isReadOnly || activeChat?.type === "broadcast";
-
-  const handleSendMessage = useCallback(async () => {
-    const trimmed = messageInput.trim();
-    if (!activeChatId || !trimmed || isReplyDisabled) return;
-
-    const payload =
-      activeChat?.type === "private"
-        ? { receiver: activeChatId, text: trimmed }
-        : { group: activeChatId, text: trimmed };
-
-    const result = await dispatch(sendUserMessage(payload));
-
-    if (sendUserMessage.fulfilled.match(result)) {
-      getSocket()?.emit("message:send", result.payload);
-      setMessageInput("");
-    }
-  }, [dispatch, activeChatId, messageInput, isReplyDisabled, activeChat]);
-
   return (
-    <div className="flex flex-col h-[calc(100vh-64px)] bg-[#F1F3F4] overflow-hidden font-sans">
-      {/* TOP BAR */}
-      <header className="flex items-center justify-between px-6 py-4 bg-[#355E3B] text-white shadow-lg z-20">
-        <div className="flex items-center gap-4">
-          <div className="bg-white/10 p-2 rounded-md border border-white/20">
-            <Scale className="text-[#EFBF04]" size={22} />
-          </div>
-          <div>
-            <h1 className="font-serif font-bold text-lg tracking-wide uppercase">
-              ORHC
-            </h1>
-            <p className="text-[10px] text-white/70 uppercase tracking-[0.2em] font-medium -mt-1">
-              Secure Communications
-            </p>
-          </div>
-        </div>
-        <div className="hidden md:flex items-center gap-2 bg-black/20 px-3 py-1.5 rounded-full border border-white/10">
-          <ShieldCheck size={14} className="text-[#EFBF04]" />
-          <span className="text-[10px] font-bold uppercase tracking-widest">
-            ORHC Encrypted
-          </span>
-        </div>
-      </header>
+    <div className="font-['Nunito',sans-serif]">
+      <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+      
+      {/* OVERLAY BACKDROP */}
+      <div 
+        className={`fixed inset-0 bg-black/40 backdrop-blur-[2px] z-[150] transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} 
+        onClick={handleClose}
+      />
 
-      <main className="flex flex-1 overflow-hidden">
-        {/* SIDEBAR */}
-        <aside
-          className={`${mobileView === "chat" ? "hidden" : "flex"} md:flex w-full md:w-80 lg:w-[400px] flex-col bg-white border-r border-slate-200`}
-        >
-          <div className="p-5">
-            <div className="relative group">
-              <Search
-                className="absolute top-1/2 -translate-y-1/2 left-4 text-slate-400"
-                size={18}
-              />
-              <input
-                className="w-full bg-slate-100 rounded-xl pl-12 pr-4 py-3 text-sm outline-none border border-transparent focus:border-[#355E3B] focus:bg-white transition-all shadow-inner"
-                placeholder="Search..."
+      {/* SIDE PANEL CONTAINER */}
+      <div className={`fixed top-0 right-0 h-full w-full sm:w-[450px] bg-white z-[160] shadow-2xl transform transition-transform duration-500 ease-in-out flex flex-col ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+        
+        {/* VIEW 1: MASTER LIST (THREADS) */}
+        <div className={`flex flex-col h-full transition-all duration-300 ${activeChatId ? 'hidden' : 'flex'}`}>
+          <header className="px-5 py-6 bg-[#355E3B] text-white flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-3">
+              <Scale size={22} className="text-[#C5A059]" />
+              <h1 className="text-xl font-extrabold tracking-tight uppercase font-serif">Judicial Briefings</h1>
+            </div>
+            <button onClick={handleClose} className="p-1 hover:bg-white/10 rounded-full transition-colors">
+              <X size={26} />
+            </button>
+          </header>
+
+          {/* Search Bar */}
+          <div className="p-4 bg-white border-b border-slate-100">
+            <div className="bg-[#f0f2f5] rounded-xl flex items-center px-4 py-2.5">
+              <Search size={18} className="text-slate-400 mr-2" />
+              <input 
+                type="text" 
+                placeholder="Search correspondence..." 
+                className="bg-transparent text-sm w-full outline-none font-semibold text-slate-700" 
               />
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-3 space-y-1">
-            {groups.map((group) => (
-              <button
-                key={group._id}
-                onClick={() => setActiveChatId(group._id)}
-                className={`w-full p-4 flex items-center gap-4 rounded-xl transition-all ${
-                  activeChatId === group._id
-                    ? "bg-[#355E3B] text-white"
-                    : "hover:bg-slate-50 text-slate-600"
+          {/* Navigation Tabs */}
+          <div className="flex bg-white shrink-0 border-b border-slate-100">
+            {["broadcast", "private"].map((tab) => (
+              <button 
+                key={tab}
+                onClick={() => { 
+                  setActiveTab(tab as any); 
+                  setActiveChatId(null); 
+                  dispatch(resetChatMessages()); 
+                }}
+                className={`flex-1 font-serif py-4 text-[11px] font-extrabold uppercase tracking-[0.15em] relative transition-all ${
+                  activeTab === tab 
+                  ? "text-[#355E3B] border-b-4 border-[#355E3B]" 
+                  : "text-slate-400 hover:text-slate-600"
                 }`}
               >
-                <div
-                  className={`p-2.5 rounded-lg ${activeChatId === group._id ? "bg-white/10" : "bg-slate-100"}`}
-                >
-                  {group.type === "private" ? (
-                    <UserCircle size={22} />
-                  ) : (
-                    <Megaphone size={22} />
-                  )}
-                </div>
-                <div className="flex flex-col items-start overflow-hidden text-left">
-                  <span className="font-bold text-sm truncate w-full">
-                    {getDisplayName(group.name)}
+                {tab === "broadcast" ? "Announcements" : "Registry Direct"}
+                {(counts[tab as keyof typeof counts] ?? 0) > 0 && (
+                  <span className="ml-2 bg-[#C5A059] text-white px-2 py-0.5 rounded-full text-[10px] font-bold shadow-sm">
+                    {counts[tab as keyof typeof counts]}
                   </span>
-                  <span
-                    className={`text-[10px] uppercase ${activeChatId === group._id ? "text-white/60" : "text-slate-400"}`}
-                  >
-                    {group.type === "broadcast"
-                      ? "ORHC Broadcast"
-                      : "Authenticated Thread"}
-                  </span>
-                </div>
+                )}
               </button>
             ))}
           </div>
-        </aside>
 
-        {/* CHAT VIEW */}
-        <section className="flex-1 flex flex-col bg-[#F8F9FA] relative">
-          {activeChat ? (
-            <>
-              <div className="px-6 py-4 border-b bg-white flex items-center justify-between">
-                <div>
-                  <h2 className="font-serif font-bold text-[#355E3B] text-lg">
-                    {getDisplayName(activeChat.name)}
-                  </h2>
-                  {activeChat.type === "broadcast" && (
-                    <span className="text-[9px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded font-bold uppercase">
-                      Official Announcement Channel
-                    </span>
-                  )}
+          {/* Thread List */}
+          <div className="flex-1 overflow-y-auto custom-scrollbar bg-[#f8fafc]">
+            {filteredGroups.length > 0 ? filteredGroups.map(group => (
+              <div
+                key={group._id}
+                onClick={() => {
+                  setActiveChatId(group._id);
+                  // Load thread data immediately
+                  dispatch(fetchUserMessages(
+                    group.type === "broadcast" ? { isBroadcast: true } : { receiver: userId }
+                  ));
+                }}
+                className="flex items-center gap-4 px-5 py-5 cursor-pointer bg-white hover:bg-slate-50 border-b border-slate-100 transition-all active:scale-[0.99]"
+              >
+                <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center text-[#355E3B] shrink-0 border-2 border-slate-200 shadow-sm">
+                    {group.type === 'broadcast' ? <Megaphone size={24} /> : <UserCircle size={32} />}
                 </div>
-                <button
-                  className="md:hidden text-slate-400"
-                  onClick={() => setMobileView("list")}
-                >
-                  Back
-                </button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-6 space-y-6">
-                {chatMessages.map((msg) => {
-                  const senderName =
-                    typeof msg.sender === "string" ? "User" : msg.sender?.name;
-                  const senderId =
-                    typeof msg.sender === "string"
-                      ? msg.sender
-                      : msg.sender?._id;
-                  const isOutgoing = senderId === userId;
-
-                  return (
-                    <div
-                      key={msg._id}
-                      className={`flex flex-col ${isOutgoing ? "items-end" : "items-start"}`}
-                    >
-                      {!isOutgoing && (
-                        <span className="text-[10px] font-bold text-[#355E3B] mb-1 ml-2 uppercase">
-                          {getDisplayName(senderName)}
-                        </span>
-                      )}
-                      <div
-                        className={`max-w-[80%] p-4 shadow-sm ${
-                          isOutgoing
-                            ? "bg-white text-slate-800 border border-slate-200"
-                            : "bg-[#355E3B] text-white"
-                        } rounded-2xl ${isOutgoing ? "rounded-tr-none" : "rounded-tl-none"}`}
-                      >
-                        <p className="text-sm whitespace-pre-wrap">
-                          {msg.text}
-                        </p>
-                        <span
-                          className={`text-[9px] mt-2 block opacity-50 ${isOutgoing ? "text-right" : "text-left"}`}
-                        >
-                          {new Date(msg.createdAt).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-                <div ref={messagesEndRef} />
-              </div>
-
-              <div className="p-6 bg-white border-t">
-                {isReplyDisabled ? (
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">
-                    <p className="text-xs text-slate-500 font-medium italic">
-                      This is a read-only official channel. You cannot reply to
-                      broadcasts.
-                    </p>
+                <div className="flex-1 min-w-0">
+                  <div className="flex justify-between items-start mb-0.5">
+                    <h3 className="text-[15px] font-bold text-slate-900 truncate">{group.name}</h3>
+                    <span className="text-[10px] font-black text-[#C5A059] uppercase tracking-wider">Registry</span>
                   </div>
-                ) : (
-                  <div className="flex gap-4">
-                    <textarea
-                      value={messageInput}
-                      onChange={(e) => setMessageInput(e.target.value)}
-                      className="flex-1 border border-slate-200 rounded-xl p-3 text-sm focus:ring-2 ring-[#355E3B]/10 outline-none resize-none"
-                      placeholder="Type your message..."
-                      rows={1}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.shiftKey) {
-                          e.preventDefault();
-                          handleSendMessage();
-                        }
-                      }}
-                    />
-                    <button
-                      onClick={handleSendMessage}
-                      disabled={!messageInput.trim()}
-                      className="bg-[#355E3B] text-white p-4 rounded-xl hover:bg-[#2a4b2f] disabled:opacity-50 transition-colors"
-                    >
-                      <Send size={20} />
-                    </button>
+                  <p className="text-[13px] text-slate-500 font-medium truncate">
+                    {group.description || "Secure Judicial Channel"}
+                  </p>
+                </div>
+                {(group.unreadCount ?? 0) > 0 && (
+                  <div className="bg-[#25D366] text-white text-[10px] w-6 h-6 flex items-center justify-center rounded-full font-black shadow-md animate-bounce">
+                    {group.unreadCount}
                   </div>
                 )}
               </div>
-            </>
-          ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-slate-400 gap-4">
-              <div className="p-6 bg-slate-100 rounded-full">
-                <Scale size={48} className="opacity-20" />
+            )) : (
+              <div className="h-full flex flex-col items-center justify-center text-slate-300 opacity-60 p-10 text-center">
+                <ShieldCheck size={48} className="mb-4 text-slate-200" />
+                <p className="text-xs font-bold uppercase tracking-[0.2em]">No verified threads found</p>
               </div>
-              <p className="font-medium">
-                Select a secure thread to begin correspondence
+            )}
+          </div>
+        </div>
+
+        {/* VIEW 2: ACTIVE CONVERSATION VIEW */}
+        <div className={`flex flex-col h-full bg-[#efe7dd] relative ${activeChatId ? 'flex' : 'hidden'}`}>
+          {/* Subtle Judicial Pattern Background */}
+          <div className="absolute inset-0 opacity-[0.04] pointer-events-none bg-[url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png')]" />
+
+          {/* Chat Header */}
+          <header className="px-4 py-4 bg-[#f0f2f5] flex items-center gap-3 z-10 border-b shadow-sm shrink-0">
+            <button 
+              onClick={() => {
+                setActiveChatId(null);
+                dispatch(resetChatMessages());
+              }} 
+              className="p-1 hover:bg-slate-200 rounded-full text-slate-600 transition-colors"
+            >
+              <ChevronLeft size={28} />
+            </button>
+            <div className="w-11 h-11 rounded-full bg-[#355E3B] text-white flex items-center justify-center shadow-inner">
+              <ShieldCheck size={24} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h2 className="text-base font-extrabold text-slate-900 leading-tight truncate">
+                {groups.find(g => g._id === activeChatId)?.name || "Judicial Thread"}
+              </h2>
+              <p className="text-[11px] text-emerald-600 font-extrabold uppercase tracking-widest flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" /> Verified Registry
               </p>
             </div>
-          )}
-        </section>
-      </main>
+          </header>
+
+          {/* Messages Area */}
+          <div className="flex-1 overflow-y-auto p-5 space-y-4 z-10 custom-scrollbar">
+            {chatMessages.length > 0 ? chatMessages.map((msg) => {
+              const isOutgoing = (typeof msg.sender === "string" ? msg.sender : msg.sender?._id) === userId;
+              const isRead = msg.readBy && msg.readBy.length > 0;
+
+              return (
+                <div key={msg._id} className={`flex ${isOutgoing ? "justify-end" : "justify-start animate-in fade-in slide-in-from-bottom-2"}`}>
+                  <div className={`relative max-w-[85%] px-4 py-2.5 rounded-2xl shadow-sm text-[14px] font-medium leading-relaxed ${
+                    isOutgoing 
+                    ? "bg-[#d9fdd3] text-slate-800 rounded-tr-none" 
+                    : "bg-white text-slate-800 rounded-tl-none border border-slate-100"
+                  }`}>
+                    <p className="whitespace-pre-wrap">{msg.text}</p>
+                    <div className="flex items-center justify-end gap-1.5 mt-1.5">
+                      <span className="text-[10px] text-slate-400 font-bold uppercase">
+                        {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                      {isOutgoing && (
+                        <CheckCheck size={16} className={isRead ? "text-blue-500" : "text-slate-300"} />
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            }) : (
+                <div className="h-full flex items-center justify-center">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 bg-white/50 px-4 py-2 rounded-full">
+                        Secure end-to-end encryption active
+                    </p>
+                </div>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+
+          {/* Chat Footer / Verified Badge */}
+          <div className="p-4 bg-white/90 backdrop-blur-md z-10 flex items-center justify-center border-t border-slate-200/50">
+            <div className="flex items-center gap-2.5 px-5 py-2 bg-[#355E3B]/5 rounded-full border border-[#355E3B]/10">
+              <ShieldCheck size={16} className="text-[#355E3B]" />
+              <span className="text-[11px] font-black text-[#355E3B] font-serif uppercase tracking-tighter">
+                Official Judicial Channel
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <style>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(53, 94, 59, 0.2); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+      `}</style>
     </div>
   );
 };

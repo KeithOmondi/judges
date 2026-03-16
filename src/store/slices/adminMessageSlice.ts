@@ -37,19 +37,20 @@ export interface Group {
   _id: string;
   name: string;
   description?: string;
-  members: User[];
+  members: User[] | string[];
   createdBy: string;
   isActive: boolean;
   createdAt: string;
 }
 
 interface AdminChatState {
-  messages: Message[];
-  chatMessages: Message[];
-  unreadCount: number;
+  messages: Message[];      // System-wide logs
+  chatMessages: Message[];  // Active thread messages
+  unreadCount: number;      // Tracking for Header notifications
   groups: Group[];
   stats: Record<string, any>;
   loading: boolean;
+  sending: boolean;         // Specific state for message sending
   error?: string;
   totalMessages: number;
   page: number;
@@ -63,6 +64,7 @@ const initialState: AdminChatState = {
   groups: [],
   stats: {},
   loading: false,
+  sending: false,
   error: undefined,
   totalMessages: 0,
   page: 1,
@@ -75,25 +77,25 @@ const initialState: AdminChatState = {
 
 export const fetchAllMessages = createAsyncThunk<
   { messages: Message[]; total: number; page: number; pages: number },
-  { page?: number; limit?: number; senderType?: string; isDeleted?: boolean }
+  { page?: number; limit?: number; isBroadcast?: boolean; receiverId?: string }
 >("adminChat/fetchAllMessages", async (params, { rejectWithValue }) => {
   try {
-    const { data } = await api.get("/chat/admin/messages", { params });
+    const { data } = await api.get("/chat/admin/messages/all", { params });
     return data;
   } catch (err: any) {
-    return rejectWithValue(err.response?.data?.message || err.message);
+    return rejectWithValue(err.response?.data?.message || "Failed to fetch logs");
   }
 });
 
 export const fetchChatMessages = createAsyncThunk<
   { messages: Message[]; total: number; page: number; pages: number },
-  { receiverId?: string; isBroadcast?: boolean; page?: number; limit?: number }
+  { receiverId?: string; groupId?: string; isBroadcast?: boolean; page?: number; limit?: number }
 >("adminChat/fetchChatMessages", async (params, { rejectWithValue }) => {
   try {
-    const { data } = await api.get("/chat/chat/messages", { params });
+    const { data } = await api.get("/chat/admin/messages", { params });
     return data;
   } catch (err: any) {
-    return rejectWithValue(err.response?.data?.message || err.message);
+    return rejectWithValue(err.response?.data?.message || "Failed to fetch thread");
   }
 });
 
@@ -105,33 +107,24 @@ export const sendMessage = createAsyncThunk<
     text?: string;
     image?: File;
     isBroadcast?: boolean;
-    groupId?: string; // Add this if you use groups
+    groupId?: string;
   }
 >("adminChat/sendMessage", async (payload, { rejectWithValue }) => {
   try {
     const formData = new FormData();
-
-    // 1. Always append text (Backend requires it)
-    formData.append("text", payload.text || "");
+    if (payload.text) formData.append("text", payload.text);
     if (payload.image) formData.append("image", payload.image);
 
-    // 2. Explicit Destination Routing
-    if (payload.isBroadcast === true) {
+    if (payload.isBroadcast) {
       formData.append("isBroadcast", "true");
-    } 
-    else if (payload.groupId) {
+    } else if (payload.groupId) {
       formData.append("group", payload.groupId);
-    }
-    else if (payload.receivers && payload.receivers.length > 0) {
-      // For Multi-select: Append each ID to the same key 'receivers'
+    } else if (payload.receivers && payload.receivers.length > 0) {
       payload.receivers.forEach(id => formData.append("receivers", id));
-    } 
-    else if (payload.receiver) {
-      // For Single-select: Backend now accepts 'receiver' directly
+    } else if (payload.receiver) {
       formData.append("receiver", payload.receiver);
     } else {
-      // If none of the above are met, the backend WILL throw "No valid destination"
-      return rejectWithValue("No recipient selected.");
+      return rejectWithValue("Please select a recipient.");
     }
 
     const { data } = await api.post("/chat/admin/send", formData, {
@@ -139,10 +132,45 @@ export const sendMessage = createAsyncThunk<
     });
     return data;
   } catch (err: any) {
-    // Return the specific error from the backend (like "No Admin found")
-    return rejectWithValue(err.response?.data?.message || "Destination Error");
+    return rejectWithValue(err.response?.data?.message || "Failed to send message");
   }
 });
+
+export const fetchAdminGroups = createAsyncThunk<Group[]>(
+  "adminChat/fetchGroups",
+  async (_, { rejectWithValue }) => {
+    try {
+      const { data } = await api.get("/chat/admin/groups");
+      return data;
+    } catch (err: any) {
+      return rejectWithValue(err.response?.data?.message || "Failed to fetch groups");
+    }
+  }
+);
+
+export const createAdminGroup = createAsyncThunk<
+  Group,
+  { name: string; description?: string; members?: string[] }
+>("adminChat/createGroup", async (payload, { rejectWithValue }) => {
+  try {
+    const { data } = await api.post("/chat/admin/groups", payload);
+    return data;
+  } catch (err: any) {
+    return rejectWithValue(err.response?.data?.message || "Group creation failed");
+  }
+});
+
+export const purgeMessagePermanently = createAsyncThunk(
+  "adminChat/purgeMessage",
+  async (messageId: string, { rejectWithValue }) => {
+    try {
+      await api.delete(`/chat/admin/messages/${messageId}/purge`);
+      return messageId;
+    } catch (err: any) {
+      return rejectWithValue(err.response?.data?.message || "Purge failed");
+    }
+  }
+);
 
 export const fetchStats = createAsyncThunk<Record<string, any>>(
   "adminChat/fetchStats",
@@ -151,20 +179,7 @@ export const fetchStats = createAsyncThunk<Record<string, any>>(
       const { data } = await api.get("/chat/admin/stats");
       return data;
     } catch (err: any) {
-      return rejectWithValue(err.response?.data?.message || err.message);
-    }
-  },
-);
-
-export const fetchActiveConversations = createAsyncThunk(
-  "userChat/fetchActiveConversations",
-  async (_, { rejectWithValue }) => {
-    try {
-      // Ensure this matches your route prefix (usually /chat)
-      const { data } = await api.get("/chat/conversations/active"); 
-      return data;
-    } catch (err: any) {
-      return rejectWithValue(err.response?.data?.message || "Failed");
+      return rejectWithValue(err.response?.data?.message || "Stats unavailable");
     }
   }
 );
@@ -176,39 +191,36 @@ const adminChatSlice = createSlice({
   name: "adminChat",
   initialState,
   reducers: {
-    clearError(state) {
+    clearError: (state) => {
       state.error = undefined;
     },
-    resetChatMessages(state) {
+    resetChatMessages: (state) => {
       state.chatMessages = [];
+      state.page = 1;
+      state.pages = 1;
     },
-    clearUnreadCount(state) {
+    // RESTORED: Needed by AdminHeader.tsx
+    clearUnreadCount: (state) => {
       state.unreadCount = 0;
     },
-    receiveMessage(state, action: PayloadAction<Message>) {
-      // DEFENSIVE: Ensure payload and _id exist to prevent "reading _id of null"
-      if (!action.payload?._id) return;
+    receiveMessage: (state, action: PayloadAction<Message>) => {
+      const msg = action.payload;
+      if (!msg?._id) return;
 
-      const exists = state.chatMessages.find(
-        (m) => m?._id === action.payload._id
-      );
-
-      if (!exists) {
-        state.chatMessages.push(action.payload);
-        
-        // Only increment unread if from external users
-        if (action.payload.senderType !== "admin") {
-          state.unreadCount += 1;
-        }
-
-        if (action.payload.isBroadcast) {
-          state.messages.unshift(action.payload);
-        }
+      const inThread = state.chatMessages.some((m) => m._id === msg._id);
+      if (!inThread) {
+        state.chatMessages.push(msg);
+        // Increment unread if message is from a user/judge and not current admin
+        if (msg.senderType !== "admin") state.unreadCount += 1;
       }
+
+      const inLogs = state.messages.some((m) => m._id === msg._id);
+      if (!inLogs) state.messages.unshift(msg);
     },
   },
   extraReducers: (builder) => {
     builder
+      /* 1. SPECIFIC CASES (.addCase) */
       .addCase(fetchAllMessages.fulfilled, (state, action) => {
         state.loading = false;
         state.messages = action.payload.messages;
@@ -223,31 +235,50 @@ const adminChatSlice = createSlice({
         state.page = action.payload.page;
         state.pages = action.payload.pages;
       })
-      .addCase(sendMessage.pending, (state) => {
-        state.loading = true;
-        state.error = undefined;
-      })
       .addCase(sendMessage.fulfilled, (state, action) => {
-        state.loading = false;
-        
-        // Normalize: Backend might return 1 object or an array of objects
-        const newMessages = Array.isArray(action.payload)
-          ? action.payload
-          : [action.payload];
-
-        newMessages.forEach((msg) => {
-          if (!msg?._id) return; // Skip if malformed
-          const exists = state.chatMessages.find((m) => m?._id === msg._id);
-          if (!exists) state.chatMessages.push(msg);
+        state.sending = false;
+        const incoming = Array.isArray(action.payload) ? action.payload : [action.payload];
+        incoming.forEach((msg) => {
+          if (!state.chatMessages.some((m) => m._id === msg._id)) {
+            state.chatMessages.push(msg);
+          }
         });
       })
-      .addCase(sendMessage.rejected, (state, action) => {
+      .addCase(fetchAdminGroups.fulfilled, (state, action) => {
         state.loading = false;
-        state.error = action.payload as string;
+        state.groups = action.payload;
+      })
+      .addCase(createAdminGroup.fulfilled, (state, action) => {
+        state.loading = false;
+        state.groups.unshift(action.payload);
+      })
+      .addCase(purgeMessagePermanently.fulfilled, (state, action) => {
+        state.chatMessages = state.chatMessages.filter(m => m._id !== action.payload);
+        state.messages = state.messages.filter(m => m._id !== action.payload);
       })
       .addCase(fetchStats.fulfilled, (state, action) => {
         state.stats = action.payload;
-      });
+      })
+
+      /* 2. GENERAL MATCHERS (.addMatcher) */
+      .addMatcher(
+        (action): action is any => action.type.endsWith("/pending"),
+        (state, action) => {
+          if (action.type.includes("sendMessage")) {
+            state.sending = true;
+          } else {
+            state.loading = true;
+          }
+        }
+      )
+      .addMatcher(
+        (action): action is any => action.type.endsWith("/rejected"),
+        (state, action) => {
+          state.loading = false;
+          state.sending = false;
+          state.error = action.payload as string;
+        }
+      );
   },
 });
 
@@ -255,7 +286,7 @@ export const {
   clearError,
   resetChatMessages,
   receiveMessage,
-  clearUnreadCount,
+  clearUnreadCount, // EXPORTED
 } = adminChatSlice.actions;
 
 export default adminChatSlice.reducer;

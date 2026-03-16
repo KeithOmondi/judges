@@ -6,20 +6,19 @@ import { Link } from "react-router-dom";
 import {
   Users,
   Calendar,
-  Clock,
   Download,
   Filter,
   FileText,
   TrendingUp,
   AlertCircle,
   MapPin,
-  ArrowRight,
+  MessageSquare,
 } from "lucide-react";
 
 // Thunks
 import { fetchUsers } from "../../store/slices/adminUserSlice";
 import { fetchEvents } from "../../store/slices/eventSlice";
-import { fetchStats } from "../../store/slices/adminMessageSlice";
+import { fetchStats, fetchAllMessages } from "../../store/slices/adminMessageSlice";
 import { fetchNotices } from "../../store/slices/noticeSlice";
 
 // Interfaces
@@ -34,7 +33,7 @@ const AdminDashboard = () => {
   const { users = [] } = useAppSelector((state) => state.users);
   const { events = [], loading: eventsLoading } = useAppSelector((state) => state.events);
   const { notices = [], loading: noticesLoading } = useAppSelector((state) => state.notices);
-  const { stats: chatStats } = useAppSelector((state) => state.adminChat);
+  const { stats: chatStats  } = useAppSelector((state) => state.adminChat);
 
   // 2. Fetch all required data on mount
   useEffect(() => {
@@ -42,16 +41,15 @@ const AdminDashboard = () => {
     dispatch(fetchEvents({ filter: "UPCOMING" }));
     dispatch(fetchStats());
     dispatch(fetchNotices());
+    dispatch(fetchAllMessages({ limit: 5 })); // Get a few recent logs for the dashboard
   }, [dispatch]);
 
-  // 3. Calculate Real-Time Stats
+  // 3. Logic & Calculations
   const totalJudges = users?.filter((u: IUser) => u?.role === "judge").length || 0;
-  
   const upcomingEventsCount = events?.filter((e: IEvent) => 
     e?.status === "SCHEDULED" || e?.status === "ONGOING"
   ).length || 0;
-
-  const totalNotices = notices?.length || 0;
+  const activeNoticesCount = notices?.filter(n => n.isActive).length || 0;
 
   const stats = [
     {
@@ -69,8 +67,8 @@ const AdminDashboard = () => {
       bg: "bg-[#355E3B]/10",
     },
     {
-      label: "Registry Notices",
-      value: totalNotices,
+      label: "Active Notices",
+      value: activeNoticesCount,
       icon: FileText,
       color: "text-[#C5A059]",
       bg: "bg-[#C5A059]/10",
@@ -78,14 +76,14 @@ const AdminDashboard = () => {
     {
       label: "Sent Messages",
       value: chatStats?.totalMessages || 0,
-      icon: Clock,
+      icon: MessageSquare,
       color: "text-purple-600",
       bg: "bg-purple-50",
     },
   ];
 
-  // Helper to format Date and Time separately
   const formatDateTime = (isoString: string) => {
+    if (!isoString) return { date: "N/A", time: "" };
     const dateObj = new Date(isoString);
     return {
       date: dateObj.toLocaleDateString('en-KE', { day: 'numeric', month: 'short' }),
@@ -133,52 +131,41 @@ const AdminDashboard = () => {
             <h3 className="text-[#355E3B] text-xs font-black uppercase tracking-widest flex items-center gap-2">
               <Calendar size={16} /> UPCOMING EVENTS
             </h3>
-            <div className="flex gap-2">
-              <button className="text-slate-400 hover:text-[#355E3B]"><Filter size={16} /></button>
-            </div>
+            <Link to="/admin/event" className="text-slate-400 hover:text-[#355E3B]"><Filter size={16} /></Link>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/30 text-[9px] font-black uppercase tracking-widest text-slate-400">
                   <th className="px-6 py-4">Event Details</th>
-                  <th className="px-6 py-4">Location</th>
-                  <th className="px-6 py-4">Start Date</th>
-                  <th className="px-6 py-4">End Date</th>
+                  <th className="px-6 py-4">Venue</th>
+                  <th className="px-6 py-4">Schedule</th>
                   <th className="px-6 py-4">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
-                {events.slice(0, 6).map((event: IEvent) => {
+                {events.slice(0, 5).map((event: IEvent) => {
                   const start = formatDateTime(event.startDate);
-                  const end = formatDateTime(event.endDate);
-                  
                   return (
                     <tr key={event._id} className="hover:bg-slate-50/80 transition-colors group">
                       <td className="px-6 py-4">
                         <div className="flex flex-col">
-                          <span className="font-bold text-[#355E3B] text-sm group-hover:underline cursor-pointer">{event.title}</span>
+                          <span className="font-bold text-[#355E3B] text-sm">{event.title}</span>
                           {event.isMandatory && (
-                             <span className="text-[8px] text-red-500 font-black uppercase mt-0.5 tracking-tighter italic">Mandatory Attendance</span>
+                             <span className="text-[8px] text-red-500 font-black uppercase mt-0.5 tracking-tighter italic">Mandatory Appearance</span>
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium">
+                      <td className="px-6 py-4 text-xs text-slate-600 font-medium">
+                        <div className="flex items-center gap-1.5">
                           <MapPin size={13} className="text-[#C5A059]" />
-                          {event.location}
+                          {event.location || "Judiciary Grounds"}
                         </div>
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex flex-col">
                           <span className="text-[10px] font-bold text-slate-700">{start.date}</span>
                           <span className="text-[9px] font-medium text-slate-400 uppercase tracking-tighter">{start.time}</span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex flex-col">
-                          <span className="text-[10px] font-bold text-slate-700">{end.date}</span>
-                          <span className="text-[9px] font-medium text-slate-400 uppercase tracking-tighter">{end.time}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4">
@@ -192,57 +179,44 @@ const AdminDashboard = () => {
                     </tr>
                   );
                 })}
-                {events.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="px-6 py-10 text-center text-slate-400 text-xs italic">No upcoming events found in registry records.</td>
-                  </tr>
-                )}
               </tbody>
             </table>
-          </div>
-          <div className="p-4 bg-slate-50 border-t border-slate-100 text-center">
-            <Link to="/admin/event" className="text-[10px] font-black uppercase tracking-widest text-[#355E3B] hover:text-[#C5A059] flex items-center justify-center gap-2 transition-colors">
-              Access Full Judicial Calendar <ArrowRight size={12} />
-            </Link>
           </div>
         </div>
 
         {/* LATEST REGISTRY NOTICES */}
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
           <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
             <h3 className="text-[#355E3B] text-xs font-black uppercase tracking-widest flex items-center gap-2">
               <FileText size={16} /> Latest Notices
             </h3>
             <span className="text-[10px] font-bold text-[#C5A059] bg-[#C5A059]/10 px-2 py-0.5 rounded uppercase">
-              {totalNotices} Active
+              {notices.length} Total
             </span>
           </div>
-          <div className="p-2 divide-y divide-slate-50 max-h-[400px] overflow-y-auto">
+          <div className="flex-1 overflow-y-auto max-h-[400px]">
             {notices.slice(0, 6).map((doc: INotice) => (
-              <div key={doc._id} className="p-4 hover:bg-slate-50 transition-all rounded-xl group relative">
+              <div key={doc._id} className="p-4 hover:bg-slate-50 transition-all border-b border-slate-50 last:border-0 group">
                 <div className="flex items-start gap-4">
-                  <div className={`p-2 rounded-lg transition-colors ${doc.isUrgent ? 'bg-red-50 text-red-500' : 'bg-slate-100 text-slate-400 group-hover:bg-[#355E3B]/10 group-hover:text-[#355E3B]'}`}>
-                    {doc.isUrgent ? <AlertCircle size={18} /> : <FileText size={18} />}
+                  <div className={`p-2 rounded-lg ${doc.priority === 'URGENT' ? 'bg-red-50 text-red-500' : 'bg-slate-100 text-slate-400'}`}>
+                    {doc.priority === 'URGENT' ? <AlertCircle size={18} /> : <FileText size={18} />}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-slate-700 truncate group-hover:text-[#355E3B] transition-colors">
+                    <p className="text-sm font-bold text-slate-700 truncate group-hover:text-[#355E3B]">
                       {doc.title}
                     </p>
                     <div className="flex items-center gap-3 mt-1">
-                      <span className={`text-[9px] font-black uppercase tracking-tighter ${doc.isUrgent ? 'text-red-600' : 'text-[#C5A059]'}`}>
-                        {doc.type}
+                      <span className={`text-[9px] font-black uppercase tracking-tighter ${doc.priority === 'URGENT' ? 'text-red-600' : 'text-[#C5A059]'}`}>
+                        {doc.targetAudience}
                       </span>
                       <span className="text-[9px] font-medium text-slate-400 flex items-center gap-1">
-                        <Download size={10} /> {doc.downloads} downloads
+                        <Download size={10} /> {doc.stats?.downloads || 0}
                       </span>
                     </div>
                   </div>
                 </div>
               </div>
             ))}
-            {notices.length === 0 && (
-              <div className="p-8 text-center text-slate-400 text-xs italic">No documents found in registry.</div>
-            )}
           </div>
           <div className="p-4 bg-slate-50 border-t border-slate-100 text-center">
             <Link to="/admin/notice" className="text-[10px] font-black uppercase tracking-widest text-[#355E3B] hover:underline">
@@ -251,6 +225,8 @@ const AdminDashboard = () => {
           </div>
         </div>
       </div>
+
+      
     </div>
   );
 };

@@ -4,7 +4,6 @@ import {
   LayoutDashboard,
   BookOpen,
   Users,
-  MessageSquare,
   BellRing,
   Calendar,
   Menu,
@@ -106,7 +105,7 @@ const JudgeSidebar = () => {
           <p className="px-6 text-[10px] uppercase tracking-[0.2em] text-[#C5A059] mb-4 font-black">
             Communications
           </p>
-          <NavItem icon={MessageSquare} label="Messages" to="/judge/messages" onClick={() => setIsOpen(false)} />
+          
           <NavItem icon={BellRing} label="Notice Board" to="/judge/notices" onClick={() => setIsOpen(false)} />
           <NavItem icon={Calendar} label="Events" to="/judge/events" onClick={() => setIsOpen(false)} />
           <NavItem icon={Calendar} label="Gallery" to="/judge/gallery" onClick={() => setIsOpen(false)} />

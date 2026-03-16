@@ -16,8 +16,9 @@ import {
 } from "lucide-react";
 
 /* ---------------- HELPERS ---------------- */
-const getCountdown = (targetDate: string) => {
-  const total = Date.parse(targetDate) - Date.parse(new Date().toString());
+const getCountdown = (targetDate?: string) => {
+  if (!targetDate) return null;
+  const total = Date.parse(targetDate) - Date.now();
   if (total <= 0) return null;
   
   const days = Math.floor(total / (1000 * 60 * 60 * 24));
@@ -29,7 +30,8 @@ const getCountdown = (targetDate: string) => {
   return `${minutes}m left`;
 };
 
-const formatDate = (dateStr: string) => {
+const formatDate = (dateStr?: string) => {
+  if (!dateStr) return "N/A";
   return new Date(dateStr).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
@@ -39,7 +41,7 @@ const formatDate = (dateStr: string) => {
 
 const JudgeEventsPage = () => {
   const dispatch = useAppDispatch();
-  const { events, loading, error } = useAppSelector((state) => state.events);
+  const { events = [], loading, error } = useAppSelector((state) => state.events);
   const [filter, setFilter] = useState<EventFilter>("UPCOMING");
 
   useEffect(() => {
@@ -64,8 +66,8 @@ const JudgeEventsPage = () => {
              <div className="h-2 w-2 rounded-full bg-red-600 animate-pulse" />
              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">ORHC</span>
           </div>
-          <h1 className="text-[#355E3B] font-serif text-4xl lg:text-5xl font-black tracking-tight">
-            Events Calendar
+          <h1 className="text-[#355E3B] font-serif text-4xl lg:text-3xl font-black tracking-tight">
+            Events 
           </h1>
           <p className="text-slate-500 text-sm font-medium italic">
             Office of the Registrar High Court
@@ -90,7 +92,7 @@ const JudgeEventsPage = () => {
       </div>
 
       {/* CONTENT AREA */}
-      {loading ? (
+      {loading && events.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-32 space-y-6">
           <Loader2 className="animate-spin text-[#355E3B]" size={40} />
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">
@@ -109,8 +111,8 @@ const JudgeEventsPage = () => {
         <div className="grid gap-6">
           {events.map((event: IEvent) => {
             const timeLeft = getCountdown(event.startDate);
-            const start = new Date(event.startDate);
-            const end = new Date(event.endDate);
+            const start = event.startDate ? new Date(event.startDate) : new Date();
+            const end = event.endDate ? new Date(event.endDate) : start;
             const isSameDay = start.toDateString() === end.toDateString();
             
             return (
@@ -125,7 +127,7 @@ const JudgeEventsPage = () => {
                   event.status === 'CANCELLED' ? 'bg-red-500' : 'bg-[#355E3B]'
                 }`} />
 
-                {/* Date Side Block - Now showing Range */}
+                {/* Date Side Block */}
                 <div className="w-full md:w-56 flex flex-col items-center justify-center p-8 border-b md:border-b-0 md:border-r border-slate-100 bg-slate-50/30 text-center">
                   <span className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400 mb-2">
                     {start.toLocaleString("default", { month: "short" })} {start.getFullYear()}
@@ -137,7 +139,7 @@ const JudgeEventsPage = () => {
                     </span>
                     {!isSameDay && (
                       <>
-                        <span className="text-slate-300 font-light text-2xl">/</span>
+                        <span className="text-slate-300 font-light text-2xl"> - </span>
                         <span className="text-4xl font-serif font-black text-[#C5A059]">
                           {end.getDate()}
                         </span>
@@ -170,7 +172,7 @@ const JudgeEventsPage = () => {
                             event.status === 'CANCELLED' ? 'bg-red-50 text-red-700 border-red-100' :
                             'bg-[#355E3B]/5 text-[#355E3B] border-[#355E3B]/10'
                          }`}>
-                           {event.status}
+                           {event.status ?? 'SCHEDULED'}
                          </span>
                        </div>
                        <h3 className="text-[#355E3B] font-serif text-3xl font-bold group-hover:text-[#C5A059] transition-colors leading-tight">
@@ -207,7 +209,9 @@ const JudgeEventsPage = () => {
                   <div className="flex flex-wrap items-center gap-8">
                     <div className="flex items-center gap-2.5">
                       <MapPin size={16} className="text-[#C5A059]" />
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">{event.location}</span>
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                        {event.location ?? 'TBD'}
+                      </span>
                     </div>
                     {event.isMandatory && (
                       <div className="flex items-center gap-2.5 text-red-600 bg-red-50 px-3 py-1 rounded-xl">

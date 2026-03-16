@@ -18,19 +18,12 @@ import AdminCourtInfo from "../pages/admin/AdminCourtInfo";
 import AdminGuestList from "../pages/admin/AdminGuestList";
 import AdminNoticesPage from "../pages/admin/AdminNoticesPage";
 import AdminEventsPage from "../pages/admin/AdminEventsPage";
-import JudgeMessagePage from "../pages/judge/JudgeMessage";
 import JudgesReligion from "../pages/judge/JudgesReligion";
 import AdminOath from "../pages/admin/AdminOath";
-import GuestLayout from "../components/guests/GuestLayout";
-import GuestDashboardPage from "../pages/guests/GuestDashboard";
-import GuestCourtInfoPage from "../pages/guests/GuestCourtInfo";
-import { GuestMessagesPage } from "../pages/guests/GuestMessages";
-import GuestNoticesPage from "../pages/guests/GuestNotices";
-import GuestEventsPage from "../pages/guests/GuestEvents";
 import AdminUsers from "../pages/admin/AdminUsers";
 import AdminGallery from "../pages/admin/AdminGallary";
 import JudgeGallery from "../pages/judge/JudgesGallary";
-import GuestGallery from "../pages/guests/GuestGallary";
+import JudgeMessagePage from "../pages/judge/JudgeMessage";
 
 export default function AppRoutes() {
   return (
@@ -82,22 +75,7 @@ export default function AppRoutes() {
         <Route index element={<Navigate to="dashboard" replace />} />
       </Route>
 
-      <Route
-      path="/guest"
-      element={
-          <ProtectedRoute allowedRoles={["guest"]}>
-            <GuestLayout /> 
-          </ProtectedRoute>
-        }
-      >
-        <Route path="dashboard" element={<GuestDashboardPage />} />
-        <Route path="info" element={<GuestCourtInfoPage />} />
-        <Route path="messages" element={<GuestMessagesPage />} />
-        <Route path="notices" element={<GuestNoticesPage />} />
-        <Route path="event" element={<GuestEventsPage />} />
-        <Route path="gallery" element={<GuestGallery />} />
-
-      </Route>
+     
 
       {/* 4. ROOT & FALLBACK ROUTES */}
       <Route path="/" element={<Navigate to="/judge/dashboard" replace />} />
