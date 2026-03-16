@@ -177,10 +177,13 @@ const ceremonySlice = createSlice({
         (state: CeremonyState, action: PayloadAction<any>) => {
           state.loading = false;
           state.success = true;
-          // Dynamically update parts of the state returned by the server
-          state.judges = action.payload.judges || state.judges;
-          state.presentations = action.payload.presentations || state.presentations;
-          state.program = action.payload.program || state.program;
+          // Guard against undefined payload
+          if (action.payload) {
+            state.judges = action.payload.judges ?? state.judges;
+            state.presentations =
+              action.payload.presentations ?? state.presentations;
+            state.program = action.payload.program ?? state.program;
+          }
         },
       )
       // Generic Error Handler
