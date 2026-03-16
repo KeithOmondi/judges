@@ -122,11 +122,11 @@ const JudgeDashboardPage = () => {
             />
           </Link>
 
-          <Link to="/judge/events">
+          <Link to="/judge/documents">
             <StatCard
               title="Program"
               value="View"
-              subtext="Full Calendar of Events"
+              subtext=""
               loading={eventsLoading}
             />
           </Link>
@@ -135,7 +135,7 @@ const JudgeDashboardPage = () => {
             <StatCard
               title="Events Count"
               value={events.length}
-              subtext="Total scheduled assignments"
+              subtext=""
               loading={eventsLoading}
             />
           </Link>
@@ -154,7 +154,7 @@ const JudgeDashboardPage = () => {
                   <Calendar className="text-[#EFBF04]" size={22} />
                 )}
                 <h2 className="text-[#355E3B] font-serif text-2xl">
-                  {isOngoing ? "Ongoing Event" : "Current Assignment"}
+                  {isOngoing ? "Ongoing Event" : "Upcoming Events"}
                 </h2>
               </div>
               
