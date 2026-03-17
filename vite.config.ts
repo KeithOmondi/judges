@@ -12,9 +12,9 @@ export default defineConfig({
       registerType: "autoUpdate",
       manifest: {
         id: "/", // Add this line to explicitly set the App ID
-        name: "Judging System",
-        short_name: "Judges",
-        description: "Competition judging platform",
+        name: "High Court Portal",
+        short_name: "HC Portal",
+        description: "High Court Information Portal",
         theme_color: "#0f172a",
         background_color: "#ffffff",
         display: "standalone",

@@ -6,6 +6,7 @@ import { UserCircle, ArrowRight, Scale, ShieldCheck } from "lucide-react";
 import type { RootState } from "../../store/store";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { clearError, loginUser } from "../../store/slices/adminAuthSlice";
+import InstallButton from "../../components/InstallButton";
 
 const Login: React.FC = () => {
   const [pj, setPj] = useState("");
@@ -144,6 +145,13 @@ const Login: React.FC = () => {
             </button>
           </form>
         </div>
+      </div>
+
+      {/* ===========================
+          FLOATING INSTALL BUTTON
+      =========================== */}
+      <div className="fixed bottom-6 right-6 z-50">
+        <InstallButton />
       </div>
     </div>
   );

@@ -14,6 +14,8 @@ import {
   X,
   Megaphone,
   Check,
+  ChevronLeft,
+  Menu,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -50,6 +52,7 @@ const AdminMessages: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [inputText, setInputText] = useState("");
   const [selectedCohort, setSelectedCohort] = useState<number | "all">("all");
+  const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
 
   // --- MODAL & BROADCAST STATE ---
   const [isBroadcastModalOpen, setIsBroadcastModalOpen] = useState(false);
@@ -98,10 +101,9 @@ const AdminMessages: React.FC = () => {
     return filteredUsers;
   }, [allUsers, searchQuery, activeConversationIds, selectedCohort]);
 
-  // --- MODAL RECIPIENT FILTERING (Search + Cohort Filter) ---
+  // --- MODAL RECIPIENT FILTERING ---
   const filteredRecipientOptions = useMemo(() => {
     const query = recipientSearch.toLowerCase().trim();
-    
     return allUsers.filter((u) => {
       const matchesCohort = modalCohortFilter === "all" || u.cohort === modalCohortFilter;
       const matchesSearch = !query || (
@@ -191,44 +193,88 @@ const AdminMessages: React.FC = () => {
 
   return (
     <div className="flex h-[calc(100vh-160px)] bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden font-sans">
-      {/* SIDEBAR */}
-      <div className="w-80 border-r border-slate-100 flex flex-col bg-slate-50/50">
-        <div className="p-4 bg-white space-y-3 shadow-sm z-10">
-          <button onClick={() => setIsBroadcastModalOpen(true)} className="w-full bg-[#355E3B] text-white py-3 rounded-xl flex items-center justify-center gap-2 font-bold text-xs hover:bg-[#2a4b2f] transition-all">
-            <Plus size={18} className="text-[#EFBF04]" /> NEW MESSAGE
-          </button>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-            <input type="text" placeholder="Search..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full pl-9 pr-4 py-2 bg-slate-100 rounded-lg text-xs outline-none focus:ring-1 ring-[#355E3B]/20" />
+      
+      {/* SIDEBAR WITH HOVER & TOGGLE */}
+      <div 
+        onMouseEnter={() => setIsSidebarExpanded(true)}
+        onMouseLeave={() => setIsSidebarExpanded(false)}
+        className={`
+          relative border-r border-slate-100 flex flex-col bg-slate-50/50 
+          transition-all duration-300 ease-in-out
+          ${isSidebarExpanded ? "w-80" : "w-20"}
+        `}
+      >
+        <div className="p-4 bg-white space-y-3 shadow-sm z-10 overflow-hidden">
+          <div className="flex items-center justify-between gap-2">
+            <button 
+               onClick={() => setIsBroadcastModalOpen(true)} 
+               className={`bg-[#355E3B] text-white rounded-xl flex items-center justify-center font-bold text-xs hover:bg-[#2a4b2f] transition-all shrink-0 ${isSidebarExpanded ? "w-full py-3 px-2 gap-2" : "h-12 w-12"}`}
+            >
+              <Plus size={18} className="text-[#EFBF04]" /> 
+              {isSidebarExpanded && <span className="whitespace-nowrap">NEW MESSAGE</span>}
+            </button>
+            
+            {/* Manual Toggle Menu Button */}
+            {isSidebarExpanded && (
+              <button 
+                onClick={() => setIsSidebarExpanded(!isSidebarExpanded)}
+                className="p-2 text-slate-400 hover:text-[#355E3B] hidden lg:block"
+              >
+                <ChevronLeft size={20} />
+              </button>
+            )}
           </div>
-          <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-            <button onClick={() => setSelectedCohort("all")} className={`px-3 py-1 rounded-full text-[9px] font-black transition-all border ${selectedCohort === "all" ? "bg-[#355E3B] text-white border-[#355E3B]" : "bg-white text-slate-400 border-slate-200"}`}>ALL</button>
-            {availableCohorts.map(c => (
-              <button key={c} onClick={() => setSelectedCohort(c)} className={`px-3 py-1 rounded-full text-[9px] font-black transition-all border ${selectedCohort === c ? "bg-[#EFBF04] text-[#355E3B] border-[#EFBF04]" : "bg-white text-slate-400 border-slate-200"}`}>C{c}</button>
-            ))}
-          </div>
+
+          {isSidebarExpanded && (
+            <>
+              <div className="relative animate-in fade-in duration-300">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+                <input type="text" placeholder="Search..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full pl-9 pr-4 py-2 bg-slate-100 rounded-lg text-xs outline-none focus:ring-1 ring-[#355E3B]/20" />
+              </div>
+              <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar animate-in fade-in duration-500">
+                <button onClick={() => setSelectedCohort("all")} className={`px-3 py-1 rounded-full text-[9px] font-black transition-all border ${selectedCohort === "all" ? "bg-[#355E3B] text-white border-[#355E3B]" : "bg-white text-slate-400 border-slate-200"}`}>ALL</button>
+                {availableCohorts.map(c => (
+                  <button key={c} onClick={() => setSelectedCohort(c)} className={`px-3 py-1 rounded-full text-[9px] font-black transition-all border ${selectedCohort === c ? "bg-[#EFBF04] text-[#355E3B] border-[#EFBF04]" : "bg-white text-slate-400 border-slate-200"}`}>C{c}</button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
         <div className="flex-1 overflow-y-auto px-2 py-4">
-          <h2 className="px-2 mb-2 text-[10px] font-black uppercase tracking-widest text-slate-400">Registry</h2>
+          {isSidebarExpanded && (
+            <h2 className="px-2 mb-2 text-[10px] font-black uppercase tracking-widest text-slate-400 animate-in slide-in-from-left-2">Registry</h2>
+          )}
           <div className="space-y-1">
             {activeChatPersonnel.map((item) => {
               const isBroad = 'isBroadcast' in item;
+              const isActive = selectedChat?.id === item._id;
               return (
                 <button
                   key={item._id}
                   onClick={() => setSelectedChat({ id: item._id, name: item.name, isBroadcast: isBroad })}
-                  className={`w-full p-3 px-4 flex items-center gap-3 rounded-xl transition-all ${selectedChat?.id === item._id ? "bg-white border-r-4 border-[#EFBF04] shadow-sm text-[#355E3B]" : "hover:bg-white text-slate-700"}`}
+                  className={`
+                    w-full flex items-center transition-all rounded-xl relative
+                    ${isSidebarExpanded ? "p-3 px-4 gap-3" : "p-3 justify-center"}
+                    ${isActive ? "bg-white border-r-4 border-[#EFBF04] shadow-sm text-[#355E3B]" : "hover:bg-white text-slate-700"}
+                  `}
                 >
-                  <div className={`h-8 w-8 rounded-full flex items-center justify-center font-bold text-[10px] flex-shrink-0 ${selectedChat?.id === item._id ? "bg-[#355E3B] text-white" : "bg-slate-300 text-white"}`}>
-                    {isBroad ? <Megaphone size={14} className="text-[#EFBF04]" /> : item.name.charAt(0)}
+                  <div className={`h-10 w-10 rounded-full flex items-center justify-center font-bold text-[10px] flex-shrink-0 ${isActive ? "bg-[#355E3B] text-white" : "bg-slate-300 text-white"}`}>
+                    {isBroad ? <Megaphone size={16} className="text-[#EFBF04]" /> : item.name.charAt(0)}
                   </div>
-                  <div className="text-left overflow-hidden">
-                    <p className="text-sm font-bold truncate">{item.name}</p>
-                    <p className="text-[9px] text-[#C5A059] font-black uppercase tracking-tighter">
-                      {isBroad ? "Official Channel" : `PJ: ${item.pj} • C${item.cohort || '?'}`}
-                    </p>
-                  </div>
+                  
+                  {isSidebarExpanded && (
+                    <div className="text-left overflow-hidden animate-in fade-in duration-300">
+                      <p className="text-sm font-bold truncate">{item.name}</p>
+                      <p className="text-[9px] text-[#C5A059] font-black uppercase tracking-tighter">
+                        {isBroad ? "Official Channel" : `PJ: ${item.pj} • C${item.cohort || '?'}`}
+                      </p>
+                    </div>
+                  )}
+
+                  {!isSidebarExpanded && isActive && (
+                    <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-[#EFBF04] rounded-l-full" />
+                  )}
                 </button>
               );
             })}
@@ -241,11 +287,19 @@ const AdminMessages: React.FC = () => {
         {selectedChat ? (
           <>
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-white shadow-sm">
-              <div>
-                <h3 className="font-serif font-bold text-[#355E3B] text-lg leading-tight">{selectedChat.name}</h3>
-                <p className="text-[10px] font-black uppercase text-[#C5A059]">{selectedChat.isBroadcast ? "ORHC Announcements" : "Secure Correspondence"}</p>
+              <div className="flex items-center gap-3">
+                 {!isSidebarExpanded && (
+                   <button onClick={() => setIsSidebarExpanded(true)} className="lg:hidden p-2 text-slate-400">
+                     <Menu size={20} />
+                   </button>
+                 )}
+                <div>
+                  <h3 className="font-serif font-bold text-[#355E3B] text-lg leading-tight">{selectedChat.name}</h3>
+                  <p className="text-[10px] font-black uppercase text-[#C5A059]">{selectedChat.isBroadcast ? "ORHC Announcements" : "Secure Correspondence"}</p>
+                </div>
               </div>
             </div>
+            
             <div className="flex-1 overflow-y-auto p-6 bg-[#fcfdfc]">
               {chatMessages.map((msg, i) => {
                 const isFromMe = (typeof msg.sender === "string" ? msg.sender : msg.sender?._id) === admin?._id;
@@ -262,9 +316,10 @@ const AdminMessages: React.FC = () => {
               })}
               <div ref={scrollRef} />
             </div>
+
             <form onSubmit={handleSendMessage} className="p-5 border-t border-slate-100 flex items-center gap-4 bg-white">
-              <input value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder="Type a message..." className="flex-1 rounded-xl px-5 py-3 text-sm bg-slate-100 outline-none" />
-              <button type="submit" className="bg-[#355E3B] text-white p-3.5 rounded-xl"><Send size={20} /></button>
+              <input value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder="Type a message..." className="flex-1 rounded-xl px-5 py-3 text-sm bg-slate-100 outline-none focus:ring-1 ring-[#355E3B]/10" />
+              <button type="submit" className="bg-[#355E3B] text-white p-3.5 rounded-xl hover:bg-[#2a4b2f] transition-colors"><Send size={20} /></button>
             </form>
           </>
         ) : (
@@ -328,8 +383,8 @@ const AdminMessages: React.FC = () => {
             </div>
 
             <div className="p-6 bg-slate-50 border-t flex justify-end gap-4">
-              <button onClick={() => setIsBroadcastModalOpen(false)} className="text-slate-500 font-bold px-4 text-sm">Cancel</button>
-              <button onClick={handleBroadcastSubmit} disabled={!isGlobalBroadcast && selectedRecipients.length === 0} className="bg-[#355E3B] text-white px-8 py-3 rounded-2xl font-bold shadow-lg hover:bg-[#2a4b2f] disabled:opacity-50">Dispatch Correspondence</button>
+              <button onClick={() => setIsBroadcastModalOpen(false)} className="text-slate-500 font-bold px-4 text-sm hover:text-slate-700 transition-colors">Cancel</button>
+              <button onClick={handleBroadcastSubmit} disabled={!isGlobalBroadcast && selectedRecipients.length === 0} className="bg-[#355E3B] text-white px-8 py-3 rounded-2xl font-bold shadow-lg hover:bg-[#2a4b2f] disabled:opacity-50 transition-all">Dispatch Correspondence</button>
             </div>
           </div>
         </div>
