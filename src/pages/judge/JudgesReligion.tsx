@@ -96,7 +96,7 @@ const BioModal: React.FC<{
           <div className="flex flex-col items-center mb-12 text-center border-b border-slate-100 pb-8">
             <img src="https://res.cloudinary.com/drls2cpnu/image/upload/v1772111715/JOB_LOGO_ebsbgu.jpg" className="h-20 w-auto mb-4" alt="Judiciary Logo" />
             <p className="text-[#355E3B] font-bold text-[11px] uppercase tracking-[0.3em]">Republic of Kenya</p>
-            <h4 className="text-[#355E3B] font-black text-[12px] uppercase mt-1">Judicial Profile & Biography</h4>
+            <h4 className="text-[#355E3B] font-black text-[12px] uppercase mt-1">Profile & Biography</h4>
           </div>
           <div className="space-y-8 max-w-2xl mx-auto">
             <h2 className="text-[#1a1a1a] text-5xl md:text-6xl font-light italic leading-none font-serif">Professional Profile</h2>
@@ -131,7 +131,7 @@ const JudgesReligion = () => {
   }, [dispatch]);
 
   const tabs = [
-    { id: "PROGRAM", label: "Ceremony Program", icon: <Calendar size={14} /> },
+    { id: "PROGRAM", label: "Program", icon: <Calendar size={14} /> },
     { id: "BIO", label: "Bios", icon: <User size={14} /> },
     { id: "PRESENTATION", label: "Presentations", icon: <PresentationIcon size={14} /> },
   ];

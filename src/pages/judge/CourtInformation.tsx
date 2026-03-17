@@ -200,7 +200,7 @@ const CourtInformation: React.FC = () => {
       {/* FOOTER BLOCK */}
       <div className="bg-slate-100 p-6 text-center border border-slate-200">
         <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.5em]">
-          Judged Information Porta • High Court of Kenya • 2026
+          Judges Information Portal • High Court of Kenya • 2026
         </p>
       </div>
     </div>

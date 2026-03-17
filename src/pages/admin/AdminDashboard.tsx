@@ -97,7 +97,7 @@ const AdminDashboard = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-6">
         <div>
           <h1 className="text-[#355E3B] font-serif text-3xl font-bold">Admin Dashboard</h1>
-          <p className="text-slate-500 text-sm font-medium mt-1">Real-time ORHC Monitoring & Registry Oversight</p>
+          <p className="text-slate-500 text-sm font-medium mt-1"></p>
         </div>
         <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-widest text-slate-600 hover:bg-slate-50 transition-all shadow-sm">
           <TrendingUp size={14} /> System Analytics

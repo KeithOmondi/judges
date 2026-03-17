@@ -113,7 +113,7 @@ const AdminEventsPage = () => {
       
       {/* 1. HEADER & SEARCH */}
       <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6 border-b border-slate-100 pb-8">
-        <h1 className="text-[#355E3B] font-serif text-3xl md:text-4xl font-black tracking-tight">Events Registry</h1>
+        <h1 className="text-[#355E3B] font-serif text-3xl md:text-4xl font-black tracking-tight">Events</h1>
 
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full xl:w-auto">
           <div className="relative w-full sm:w-40">
@@ -122,9 +122,9 @@ const AdminEventsPage = () => {
               onChange={(e) => setActiveFilter(e.target.value as EventFilter)}
               className="appearance-none w-full bg-slate-100 border-none rounded-xl pl-10 pr-8 py-3 text-[10px] font-black uppercase tracking-wider text-slate-600 outline-none focus:ring-2 focus:ring-[#355E3B]/10"
             >
-              <option value="ALL">All Records</option>
-              <option value="UPCOMING">Upcoming</option>
-              <option value="PAST">Archive</option>
+              <option value="ALL">All Events</option>
+              <option value="UPCOMING">Upcoming Events</option>
+              <option value="PAST">Events Archive</option>
             </select>
             <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
           </div>

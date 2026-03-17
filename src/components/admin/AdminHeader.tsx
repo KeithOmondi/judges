@@ -57,11 +57,10 @@ const AdminHeader: React.FC = () => {
     <header className="h-20 bg-white border-b border-slate-200 px-8 flex items-center justify-between z-[50] sticky top-0">
       <div className="flex flex-col">
         <div className="flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-          <span>Principal Registry</span>
+          <span className="text-xl font-serif">ORHC</span>
           <ChevronRight size={10} />
-          <span className="text-[#355E3B]">{getPageTitle()}</span>
+          <span className="text-[#355E3B] text-xl font-serif font-bold text-slate-800 ">{getPageTitle()}</span>
         </div>
-        <h2 className="text-xl font-serif font-bold text-slate-800">{getPageTitle()}</h2>
       </div>
 
       <div className="flex items-center gap-6">
@@ -99,7 +98,7 @@ const AdminHeader: React.FC = () => {
             {isNotifOpen && (
               <div className="absolute right-0 mt-4 w-72 bg-white border border-slate-200 rounded-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2">
                 <div className="p-3 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
-                  <span className="text-[10px] font-black uppercase tracking-tighter text-slate-500">Registry Notifications</span>
+                  <span className="text-[10px] font-black uppercase tracking-tighter text-slate-500">ORHC Notifications</span>
                   <span className="bg-[#355E3B] text-white text-[9px] px-2 py-0.5 rounded-full">
                     {unreadCount} New
                   </span>

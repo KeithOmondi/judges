@@ -134,7 +134,7 @@ const JudgeDashboardPage = () => {
               Welcome, <span className="capitalize">Judge {displayName}</span>
             </h1>
             <p className="text-slate-500 text-[10px] font-black uppercase tracking-[0.2em]">
-              Performance Management & Monitoring Dashboard
+              
             </p>
           </div>
           <div className="text-left hidden md:block">

@@ -91,8 +91,8 @@ const AdminCeremony = () => {
       {/* HEADER */}
       <div className="flex justify-between items-end border-b border-slate-200 pb-6">
         <div>
-          <h1 className="text-3xl font-serif font-bold text-[#1a1a1a]">Ceremony Management</h1>
-          <p className="text-slate-500 text-xs font-bold uppercase tracking-widest mt-1">Registry Portal Administration</p>
+          <h1 className="text-3xl font-serif font-bold text-[#1a1a1a]">DOCUMENTS</h1>
+          <p className="text-slate-500 text-xs font-bold uppercase tracking-widest mt-1"></p>
         </div>
         {success && (
           <div className="flex items-center gap-2 text-emerald-600 bg-emerald-50 px-4 py-2 rounded-full text-[10px] font-black uppercase">
@@ -154,8 +154,8 @@ const AdminCeremony = () => {
                   onChange={(e) => setUploadType(e.target.value as any)}
                   className="w-full p-4 bg-slate-900 text-white rounded-2xl appearance-none font-bold text-xs tracking-widest cursor-pointer outline-none"
                 >
-                  <option value="PRESENTATION">PRESENTATION / RESOURCES</option>
-                  <option value="PROGRAM">CEREMONY PROGRAM (ORDER OF EVENTS)</option>
+                  <option value="PRESENTATION">PRESENTATION</option>
+                  <option value="PROGRAM">PROGRAM</option>
                 </select>
                 <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-[#C5A059]" size={18} />
               </div>

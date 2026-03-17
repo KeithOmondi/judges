@@ -102,11 +102,8 @@ const AdminGallery = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-8 border-b border-slate-200 pb-6 gap-6">
         <div>
           <h1 className="text-2xl md:text-3xl font-serif font-bold text-[#1A2F1F]">
-            Registry <span className="text-[#355E3B]">Evidence Vault</span>
+            <span className="text-[#355E3B]">GALLERY</span>
           </h1>
-          <p className="text-[10px] text-slate-400 font-black uppercase tracking-[0.3em] mt-1">
-            Official Media Management
-          </p>
         </div>
         
         <div className="flex bg-white p-1 rounded-xl border border-slate-200 shadow-sm">
@@ -132,7 +129,7 @@ const AdminGallery = () => {
               <div className="p-2 bg-[#355E3B]/10 rounded-lg text-[#355E3B]">
                 <FilePlus size={20} />
               </div>
-              <h2 className="text-xs font-black text-slate-700 uppercase tracking-widest">Bulk Registration</h2>
+              <h2 className="text-xs font-black text-slate-700 uppercase tracking-widest">Bulk Upload</h2>
             </div>
 
             <form onSubmit={handleUpload} className="space-y-4">
@@ -178,7 +175,7 @@ const AdminGallery = () => {
                   onChange={(e) => setDescription(e.target.value)}
                   rows={3}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-12 pr-4 py-3.5 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-[#355E3B]/20 transition-all resize-none"
-                  placeholder="Global description for this batch..."
+                  placeholder="You can upload upto 40 images and videos..."
                 />
               </div>
 

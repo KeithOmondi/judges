@@ -141,9 +141,6 @@ const AdminCourtInfo = () => {
           <h1 className="text-[#355E3B] font-serif text-3xl font-bold italic">
             Conference Information
           </h1>
-          <p className="text-slate-500 text-sm mt-1 font-medium font-serif">
-            Information Management System
-          </p>
         </div>
         {loading && (
           <span className="text-[10px] font-black text-[#C5A059] animate-pulse">
@@ -472,7 +469,7 @@ const AdminCourtInfo = () => {
               <div className="flex items-center gap-2 text-[#C5A059]">
                 <ContactIcon size={18} />
                 <h2 className="font-bold text-xs uppercase tracking-widest">
-                  Registry Contact
+                  ORHC Contact
                 </h2>
               </div>
               <button
