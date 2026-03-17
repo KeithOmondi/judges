@@ -70,22 +70,20 @@ const AdminSidebar: React.FC = () => {
       <aside
         className={`
           fixed lg:sticky
-          top-[56px] lg:top-[73px]
+          top-0 lg:top-[73px]
           left-0
           z-[95]
           w-72 lg:w-64
           bg-white
-          h-[calc(100vh-56px)] lg:h-[calc(100vh-73px)]
-          overflow-y-auto
+          h-full lg:h-[calc(100vh-73px)]
           border-r border-slate-200
-          p-6
-          flex flex-col justify-between
           transition-transform duration-300 ease-in-out
+          flex flex-col
           ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
         `}
       >
-        {/* TOP SECTION */}
-        <div>
+        {/* SCROLLABLE NAV AREA */}
+        <div className="flex-1 overflow-y-auto p-6 pt-20 lg:pt-6">
           {/* Desktop Header */}
           <div className="hidden lg:flex items-center gap-3 px-2 mb-10">
             <div className="bg-[#355E3B] p-2 rounded-lg shadow-sm">
@@ -101,118 +99,34 @@ const AdminSidebar: React.FC = () => {
             </div>
           </div>
 
-          {/* NAVIGATION */}
           <nav className="space-y-1.5">
-            <NavLink
-              to="/admin/dashboard"
-              onClick={() => setIsOpen(false)}
-              className={({ isActive }) =>
-                `${linkClass} ${isActive ? activeClass : inactiveClass}`
-              }
-            >
-              <LayoutDashboard size={18} />
-              Dashboard
-            </NavLink>
-
-            <NavLink
-              to="/admin/information"
-              onClick={() => setIsOpen(false)}
-              className={({ isActive }) =>
-                `${linkClass} ${isActive ? activeClass : inactiveClass}`
-              }
-            >
-              <PinIcon size={18} />
-              Conference Information
-            </NavLink>
-
-            <NavLink
-              to="/admin/documents"
-              onClick={() => setIsOpen(false)}
-              className={({ isActive }) =>
-                `${linkClass} ${isActive ? activeClass : inactiveClass}`
-              }
-            >
-              <PinIcon size={18} />
-              Conference Documents
-            </NavLink>
-
-            <NavLink
-              to="/admin/messages"
-              onClick={() => setIsOpen(false)}
-              className={({ isActive }) =>
-                `${linkClass} ${isActive ? activeClass : inactiveClass}`
-              }
-            >
-              <MessageSquare size={18} />
-              Messages
-            </NavLink>
-
-            <NavLink
-              to="/admin/notice"
-              onClick={() => setIsOpen(false)}
-              className={({ isActive }) =>
-                `${linkClass} ${isActive ? activeClass : inactiveClass}`
-              }
-            >
-              <Users size={18} />
-              Notice Board
-            </NavLink>
-
-            <NavLink
-              to="/admin/event"
-              onClick={() => setIsOpen(false)}
-              className={({ isActive }) =>
-                `${linkClass} ${isActive ? activeClass : inactiveClass}`
-              }
-            >
-              <Users size={18} />
-              Events
-            </NavLink>
-
-            <NavLink
-              to="/admin/gallery"
-              onClick={() => setIsOpen(false)}
-              className={({ isActive }) =>
-                `${linkClass} ${isActive ? activeClass : inactiveClass}`
-              }
-            >
-              <GalleryThumbnails size={18} />
-              Gallery
-            </NavLink>
-
-            <NavLink
-              to="/admin/users"
-              onClick={() => setIsOpen(false)}
-              className={({ isActive }) =>
-                `${linkClass} ${isActive ? activeClass : inactiveClass}`
-              }
-            >
-              <User size={18} />
-              Users
-            </NavLink>
+            <NavLink to="/admin/dashboard" onClick={() => setIsOpen(false)} className={({ isActive }) => `${linkClass} ${isActive ? activeClass : inactiveClass}`}><LayoutDashboard size={18} /> Dashboard</NavLink>
+            <NavLink to="/admin/information" onClick={() => setIsOpen(false)} className={({ isActive }) => `${linkClass} ${isActive ? activeClass : inactiveClass}`}><PinIcon size={18} /> Conference Info</NavLink>
+            <NavLink to="/admin/documents" onClick={() => setIsOpen(false)} className={({ isActive }) => `${linkClass} ${isActive ? activeClass : inactiveClass}`}><PinIcon size={18} /> Documents</NavLink>
+            <NavLink to="/admin/messages" onClick={() => setIsOpen(false)} className={({ isActive }) => `${linkClass} ${isActive ? activeClass : inactiveClass}`}><MessageSquare size={18} /> Messages</NavLink>
+            <NavLink to="/admin/notice" onClick={() => setIsOpen(false)} className={({ isActive }) => `${linkClass} ${isActive ? activeClass : inactiveClass}`}><Users size={18} /> Notice Board</NavLink>
+            <NavLink to="/admin/event" onClick={() => setIsOpen(false)} className={({ isActive }) => `${linkClass} ${isActive ? activeClass : inactiveClass}`}><Users size={18} /> Events</NavLink>
+            <NavLink to="/admin/gallery" onClick={() => setIsOpen(false)} className={({ isActive }) => `${linkClass} ${isActive ? activeClass : inactiveClass}`}><GalleryThumbnails size={18} /> Gallery</NavLink>
+            <NavLink to="/admin/users" onClick={() => setIsOpen(false)} className={({ isActive }) => `${linkClass} ${isActive ? activeClass : inactiveClass}`}><User size={18} /> Users</NavLink>
           </nav>
         </div>
 
-        {/* FOOTER */}
-        <div className="space-y-4 mt-6">
-          <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 hidden lg:block">
+        {/* FIXED FOOTER AREA */}
+        <div className="p-6 border-t border-slate-100 bg-white sticky bottom-0">
+          <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 hidden lg:block mb-4">
             <div className="flex items-center gap-2 mb-1">
               <ShieldCheck size={12} className="text-[#C5A059]" />
-              <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">
-                Security Status
-              </span>
+              <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Security Status</span>
             </div>
-            <p className="text-[10px] text-[#355E3B] font-bold">
-              Active Encrypted Session
-            </p>
+            <p className="text-[10px] text-[#355E3B] font-bold">Active Encrypted Session</p>
           </div>
 
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-3 text-rose-500 hover:bg-rose-50 px-4 py-4 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all border border-transparent hover:border-rose-100"
+            className="w-full flex items-center justify-center lg:justify-start gap-3 text-rose-500 hover:bg-rose-50 px-4 py-4 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all border border-transparent hover:border-rose-100 active:scale-95"
           >
             <LogOut size={18} />
-            Terminate Session
+            End Session
           </button>
         </div>
       </aside>

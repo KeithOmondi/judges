@@ -22,7 +22,7 @@ import {
   fetchUsers,
   updateAdminUser,
   fetchProfile,
-  editAdminDetails, // Imported new thunk
+  editAdminDetails,
 } from "../../store/slices/adminUserSlice";
 
 type UserRole = "admin" | "judge" | "guest";
@@ -36,14 +36,12 @@ const AdminUsers = () => {
 
   const isMasterAdmin = !!MASTER_ADMIN_EMAIL && authUser?.email === MASTER_ADMIN_EMAIL;
 
-  // Onboarding Form State
   const [newUserName, setNewUserName] = useState("");
   const [newUserPJ, setNewUserPJ] = useState("");
   const [newUserCohort, setNewUserCohort] = useState<string>("");
   const [newUserRole, setNewUserRole] = useState<UserRole>("guest");
   const [searchTerm, setSearchTerm] = useState("");
 
-  // --- Inline Edit State ---
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({ name: "", pj: "", cohort: "" });
 
@@ -58,8 +56,6 @@ const AdminUsers = () => {
       dispatch(clearUserError());
     }
   }, [error, dispatch]);
-
-  // --- Handlers ---
 
   const handleCreateUser = async () => {
     if (!isMasterAdmin) return toast.error("Unauthorized: Master Admin access required");
@@ -143,17 +139,17 @@ const AdminUsers = () => {
   );
 
   return (
-    <div className="flex flex-col h-full bg-[#F1F3F4] font-sans">
+    <div className="flex flex-col min-h-screen bg-[#F1F3F4] font-sans">
       {/* HEADER */}
-      <header className="bg-[#355E3B] text-white px-8 py-6 shadow-md border-b-4 border-[#EFBF04]">
-        <div className="flex justify-between items-center max-w-7xl mx-auto">
-          <div className="flex items-center gap-4">
-            <div className="bg-[#EFBF04] p-2.5 rounded-lg text-[#355E3B]">
-              <UserCog size={28} />
+      <header className="bg-[#355E3B] text-white px-4 md:px-8 py-6 shadow-md border-b-4 border-[#EFBF04]">
+        <div className="flex justify-between items-center max-w-7xl mx-auto w-full">
+          <div className="flex items-center gap-3 md:gap-4">
+            <div className="bg-[#EFBF04] p-2 md:p-2.5 rounded-lg text-[#355E3B]">
+              <UserCog size={24} className="md:w-7 md:h-7" />
             </div>
             <div>
-              <h1 className="font-serif font-bold text-2xl tracking-tight uppercase">Registry Management</h1>
-              <p className="text-[10px] text-white/70 uppercase tracking-[0.3em] font-medium italic">Secure Personnel Directory</p>
+              <h1 className="font-serif font-bold text-lg md:text-2xl tracking-tight uppercase">Registry</h1>
+              <p className="text-[9px] md:text-[10px] text-white/70 uppercase tracking-widest font-medium italic">Secure Directory</p>
             </div>
           </div>
           <button onClick={() => dispatch(fetchUsers())} className="p-2 hover:bg-white/10 rounded-full transition-colors text-[#EFBF04]">
@@ -163,7 +159,7 @@ const AdminUsers = () => {
       </header>
 
       {/* MAIN CONTENT */}
-      <main className="flex-1 overflow-y-auto p-8 max-w-7xl mx-auto w-full space-y-8">
+      <main className="flex-1 p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6 md:space-y-8">
         
         {/* ONBOARDING SECTION */}
         <section className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden relative">
@@ -171,7 +167,7 @@ const AdminUsers = () => {
             <div className="absolute inset-0 bg-white/40 backdrop-blur-[2px] z-10 flex flex-col items-center justify-center">
               <div className="bg-white border border-slate-200 p-4 rounded-2xl shadow-xl flex flex-col items-center gap-2">
                 <Lock size={20} className="text-red-500" />
-                <span className="text-slate-800 font-bold text-xs uppercase tracking-widest">Master Admin Only</span>
+                <span className="text-slate-800 font-bold text-xs uppercase tracking-widest text-center">Master Admin Only</span>
               </div>
             </div>
           )}
@@ -181,7 +177,7 @@ const AdminUsers = () => {
             <h2 className="font-bold text-slate-700 text-sm uppercase tracking-wider">Personnel Onboarding</h2>
           </div>
 
-          <div className="p-6 grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+          <div className="p-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 items-end">
             <div className="space-y-1.5">
               <label className="text-[10px] font-black text-slate-400 uppercase ml-1">Full Name</label>
               <input type="text" value={newUserName} onChange={(e) => setNewUserName(e.target.value)} placeholder="e.g. Jane Doe" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#355E3B]/20" />
@@ -196,7 +192,7 @@ const AdminUsers = () => {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black text-slate-400 uppercase ml-1">Cohort (Optional)</label>
+              <label className="text-[10px] font-black text-slate-400 uppercase ml-1">Cohort</label>
               <div className="relative">
                 <GraduationCap size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input type="number" value={newUserCohort} onChange={(e) => setNewUserCohort(e.target.value)} placeholder="2024" className="w-full pl-9 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#355E3B]/20" />
@@ -212,7 +208,7 @@ const AdminUsers = () => {
               </select>
             </div>
 
-            <button onClick={handleCreateUser} disabled={loading} className="bg-[#355E3B] hover:bg-[#2a4b2f] text-white rounded-xl px-6 py-2.5 font-bold text-sm shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 h-[42px] disabled:opacity-50">
+            <button onClick={handleCreateUser} disabled={loading} className="bg-[#355E3B] hover:bg-[#2a4b2f] text-white rounded-xl px-6 py-2.5 font-bold text-sm shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 h-[42px] disabled:opacity-50 w-full sm:col-span-2 md:col-span-1">
               <UserPlus size={18} /> {loading ? "..." : "Onboard"}
             </button>
           </div>
@@ -220,20 +216,20 @@ const AdminUsers = () => {
 
         {/* DIRECTORY SECTION */}
         <section className="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
-          <div className="px-6 py-5 border-b flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="px-6 py-5 border-b flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <Users size={20} className="text-[#355E3B]" />
               <h2 className="font-bold text-slate-800 text-lg font-serif">JUDGES LIST</h2>
               <span className="ml-2 px-2 py-0.5 bg-slate-100 text-slate-500 rounded text-[10px] font-bold uppercase">{users.length} Total</span>
             </div>
-            <div className="relative">
+            <div className="relative w-full lg:w-80">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-              <input type="text" placeholder="Search by name or PJ..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-full text-xs w-full md:w-80 outline-none" />
+              <input type="text" placeholder="Search by name or PJ..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-full text-xs w-full outline-none" />
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <div className="overflow-x-auto w-full">
+            <table className="w-full text-left border-collapse min-w-[800px]">
               <thead>
                 <tr className="bg-slate-50 border-b text-[10px] font-black text-slate-500 uppercase tracking-widest">
                   <th className="px-6 py-4">Personnel Information</th>
@@ -248,7 +244,7 @@ const AdminUsers = () => {
                   <tr key={user._id} className="hover:bg-[#F8F9FA] transition-colors group">
                     <td className="px-6 py-5">
                       <div className="flex items-center gap-4">
-                        <div className="h-10 w-10 rounded-xl bg-[#355E3B] flex items-center justify-center text-[#EFBF04] font-bold shadow-sm">
+                        <div className="h-10 w-10 rounded-xl bg-[#355E3B] flex items-center justify-center text-[#EFBF04] font-bold shadow-sm shrink-0">
                           {user.name.charAt(0).toUpperCase()}
                         </div>
                         {editingId === user._id ? (
@@ -265,8 +261,8 @@ const AdminUsers = () => {
                             />
                           </div>
                         ) : (
-                          <div>
-                            <p className="font-bold text-slate-900 text-sm">{user.name}</p>
+                          <div className="truncate">
+                            <p className="font-bold text-slate-900 text-sm truncate">{user.name}</p>
                             <span className="text-[10px] text-slate-500 font-bold uppercase tracking-tight">PJ: {user.pj}</span>
                           </div>
                         )}
@@ -319,12 +315,12 @@ const AdminUsers = () => {
                         ) : (
                           <>
                             {isMasterAdmin && (
-                              <button onClick={() => startEditing(user)} className="p-2 text-slate-400 hover:text-[#355E3B] transition-all opacity-0 group-hover:opacity-100">
+                              <button onClick={() => startEditing(user)} className="p-2 text-slate-400 hover:text-[#355E3B] transition-all md:opacity-0 md:group-hover:opacity-100">
                                 <Edit3 size={18} />
                               </button>
                             )}
                             {user.email !== MASTER_ADMIN_EMAIL && isMasterAdmin && (
-                              <button onClick={() => handleDeleteUser(user._id)} className="p-2 text-slate-400 hover:text-red-600 transition-all opacity-0 group-hover:opacity-100">
+                              <button onClick={() => handleDeleteUser(user._id)} className="p-2 text-slate-400 hover:text-red-600 transition-all md:opacity-0 md:group-hover:opacity-100">
                                 <Trash2 size={18} />
                               </button>
                             )}

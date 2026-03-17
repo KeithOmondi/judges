@@ -12,7 +12,7 @@ import {
   Loader2,
   AlertCircle,
   Timer,
-  ArrowRight
+  ArrowRight,
 } from "lucide-react";
 
 /* ---------------- HELPERS ---------------- */
@@ -50,65 +50,68 @@ const JudgeEventsPage = () => {
   }, [dispatch, filter]);
 
   const categories: { label: string; value: EventFilter }[] = [
-    { label: "UPCOMING EVENTS", value: "UPCOMING" },
-    { label: "RECENT EVENTS", value: "RECENT" },
-    { label: "PAST EVENTS", value: "PAST" },
-    { label: "ALL EVENTS", value: "ALL" },
+    { label: "UPCOMING", value: "UPCOMING" },
+    { label: "RECENT", value: "RECENT" },
+    { label: "PAST", value: "PAST" },
+    { label: "ALL", value: "ALL" },
   ];
 
   return (
-    <div className="max-w-6xl mx-auto space-y-10 p-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="max-w-6xl mx-auto space-y-6 md:space-y-10 p-4 md:p-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       
       {/* HEADER SECTION */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 border-b border-slate-200 pb-10">
-        <div className="space-y-3">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-slate-200 pb-6 md:pb-10">
+        <div className="space-y-2 md:space-y-3">
           <div className="flex items-center gap-3">
              <div className="h-2 w-2 rounded-full bg-red-600 animate-pulse" />
-             <span className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">ORHC</span>
+             <span className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">ORHC</span>
           </div>
-          <h1 className="text-[#355E3B] font-serif text-4xl lg:text-3xl font-black tracking-tight">
-            Events 
+          <h1 className="text-[#355E3B] font-serif text-3xl md:text-4xl font-black tracking-tight">
+            Judicial Events 
           </h1>
-          <p className="text-slate-500 text-sm font-medium italic">
+          <p className="text-slate-500 text-xs md:text-sm font-medium italic">
             Office of the Registrar High Court
           </p>
         </div>
 
-        <div className="flex bg-slate-100 p-1.5 rounded-2xl border border-slate-200 overflow-x-auto">
-          {categories.map((cat) => (
-            <button
-              key={cat.value}
-              onClick={() => setFilter(cat.value)}
-              className={`px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
-                filter === cat.value
-                  ? "bg-white text-[#355E3B] shadow-sm"
-                  : "text-slate-500 hover:text-[#C5A059]"
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
+        {/* Filter Tabs - Scrollable on mobile */}
+        <div className="flex bg-slate-100 p-1 rounded-xl md:rounded-2xl border border-slate-200 overflow-x-auto no-scrollbar">
+          <div className="flex min-w-max">
+            {categories.map((cat) => (
+              <button
+                key={cat.value}
+                onClick={() => setFilter(cat.value)}
+                className={`px-4 md:px-6 py-2 md:py-3 rounded-lg md:rounded-xl text-[9px] md:text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
+                  filter === cat.value
+                    ? "bg-white text-[#355E3B] shadow-sm"
+                    : "text-slate-500 hover:text-[#C5A059]"
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* CONTENT AREA */}
       {loading && events.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-32 space-y-6">
-          <Loader2 className="animate-spin text-[#355E3B]" size={40} />
-          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">
-            Retrieving Case Records...
+        <div className="flex flex-col items-center justify-center py-24 md:py-32 space-y-6 text-center">
+          <Loader2 className="animate-spin text-[#355E3B]" size={32} />
+          <p className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">
+            Synchronizing Registry Records...
           </p>
         </div>
       ) : error ? (
-        <div className="bg-red-50 border border-red-200 p-8 rounded-3xl flex items-center gap-6 text-red-700">
-          <AlertTriangle size={32} />
-          <div>
+        <div className="bg-red-50 border border-red-200 p-6 md:p-8 rounded-2xl md:rounded-3xl flex flex-col md:flex-row items-center gap-4 md:gap-6 text-red-700">
+          <AlertTriangle size={28} />
+          <div className="text-center md:text-left">
             <p className="text-[10px] font-black uppercase tracking-widest">Registry Synchronization Error</p>
             <p className="text-sm font-medium mt-1">{error}</p>
           </div>
         </div>
       ) : (
-        <div className="grid gap-6">
+        <div className="grid gap-4 md:gap-8">
           {events.map((event: IEvent) => {
             const timeLeft = getCountdown(event.startDate);
             const start = event.startDate ? new Date(event.startDate) : new Date();
@@ -118,52 +121,51 @@ const JudgeEventsPage = () => {
             return (
               <div
                 key={event._id}
-                className="group relative flex flex-col md:flex-row bg-white border border-slate-200 rounded-[3rem] overflow-hidden hover:shadow-2xl hover:shadow-[#355E3B]/5 transition-all duration-500"
+                className="group relative flex flex-col md:flex-row bg-white border border-slate-200 rounded-2xl md:rounded-[3rem] overflow-hidden hover:shadow-xl transition-all duration-500"
               >
                 {/* Status Indicator Bar */}
-                <div className={`absolute left-0 top-0 bottom-0 w-2 ${
+                <div className={`absolute left-0 top-0 bottom-0 w-1.5 md:w-2 ${
                   event.status === 'ONGOING' ? 'bg-amber-500' : 
                   event.status === 'COMPLETED' ? 'bg-blue-500' : 
                   event.status === 'CANCELLED' ? 'bg-red-500' : 'bg-[#355E3B]'
                 }`} />
 
-                {/* Date Side Block */}
-                <div className="w-full md:w-56 flex flex-col items-center justify-center p-8 border-b md:border-b-0 md:border-r border-slate-100 bg-slate-50/30 text-center">
-                  <span className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400 mb-2">
-                    {start.toLocaleString("default", { month: "short" })} {start.getFullYear()}
-                  </span>
-                  
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-serif font-black text-[#355E3B]">
-                      {start.getDate()}
+                {/* Date Side Block - Stacked on mobile */}
+                <div className="w-full md:w-48 lg:w-56 flex md:flex-col items-center justify-between md:justify-center p-5 md:p-8 border-b md:border-b-0 md:border-r border-slate-100 bg-slate-50/50">
+                  <div className="flex flex-col md:items-center">
+                    <span className="text-[8px] md:text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 md:mb-1">
+                      {start.toLocaleString("default", { month: "short" })} {start.getFullYear()}
                     </span>
-                    {!isSameDay && (
-                      <>
-                        <span className="text-slate-300 font-light text-2xl"> - </span>
-                        <span className="text-4xl font-serif font-black text-[#C5A059]">
-                          {end.getDate()}
-                        </span>
-                      </>
-                    )}
+                    <div className="flex items-baseline gap-1 md:gap-2">
+                      <span className="text-2xl md:text-4xl font-serif font-black text-[#355E3B]">
+                        {start.getDate()}
+                      </span>
+                      {!isSameDay && (
+                        <>
+                          <span className="text-slate-300 font-light text-xl md:text-2xl"> - </span>
+                          <span className="text-2xl md:text-4xl font-serif font-black text-[#C5A059]">
+                            {end.getDate()}
+                          </span>
+                        </>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="mt-4 flex flex-col gap-1">
-                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">
-                      Duration
-                    </span>
-                    <span className="text-[10px] font-black text-[#355E3B]">
-                      {isSameDay ? "Single Day" : "Multi-Day Session"}
+                  <div className="text-right md:text-center md:mt-4">
+                    <span className="text-[8px] font-bold text-slate-400 uppercase block">Duration</span>
+                    <span className="text-[9px] md:text-[10px] font-black text-[#355E3B] uppercase">
+                      {isSameDay ? "Single Day" : "Multi-Day"}
                     </span>
                   </div>
                 </div>
 
                 {/* Main Content Details */}
-                <div className="flex-1 p-10 space-y-6">
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex-1 p-6 md:p-10 space-y-4 md:space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="space-y-1">
-                       <div className="flex items-center gap-3">
+                       <div className="flex flex-wrap items-center gap-2">
                          {event.status === 'ONGOING' && (
-                           <span className="flex items-center gap-1.5 text-[8px] font-black bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full uppercase">
+                           <span className="flex items-center gap-1 text-[8px] font-black bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full uppercase">
                              <Timer size={10} className="animate-spin" /> In Session
                            </span>
                          )}
@@ -175,46 +177,50 @@ const JudgeEventsPage = () => {
                            {event.status ?? 'SCHEDULED'}
                          </span>
                        </div>
-                       <h3 className="text-[#355E3B] font-serif text-3xl font-bold group-hover:text-[#C5A059] transition-colors leading-tight">
+                       <h3 className="text-[#355E3B] font-serif text-xl md:text-2xl lg:text-3xl font-bold group-hover:text-[#C5A059] transition-colors leading-snug">
                         {event.title}
                       </h3>
                     </div>
 
                     {timeLeft && event.status === 'SCHEDULED' && (
-                      <div className="flex items-center gap-3 bg-[#355E3B] text-white px-5 py-3 rounded-2xl shadow-lg shadow-[#355E3B]/20">
-                        <Timer size={16} className="text-[#C5A059]" />
-                        <span className="text-[11px] font-black uppercase tracking-widest">{timeLeft}</span>
+                      <div className="inline-flex items-center gap-2 bg-[#355E3B] text-white px-4 py-2 rounded-xl self-start">
+                        <Timer size={14} className="text-[#C5A059]" />
+                        <span className="text-[10px] font-black uppercase tracking-wider">{timeLeft}</span>
                       </div>
                     )}
                   </div>
 
                   {/* Explicit Date Range Row */}
-                  <div className="flex flex-wrap items-center gap-6 py-2 border-y border-slate-50">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-3 border-y border-slate-50">
                     <div className="flex items-center gap-3">
-                      <CalendarIcon size={14} className="text-[#C5A059]" />
+                      <div className="p-2 bg-slate-50 rounded-lg">
+                        <CalendarIcon size={14} className="text-[#C5A059]" />
+                      </div>
                       <div className="flex flex-col">
-                        <span className="text-[9px] uppercase text-slate-400 font-bold">Start Date</span>
+                        <span className="text-[8px] uppercase text-slate-400 font-bold">Registry Start</span>
                         <span className="text-xs font-bold text-slate-700">{formatDate(event.startDate)}</span>
                       </div>
                     </div>
-                    <ArrowRight size={12} className="text-slate-300 hidden sm:block" />
                     <div className="flex items-center gap-3">
+                      <div className="p-2 bg-slate-50 rounded-lg">
+                        <ArrowRight size={14} className="text-slate-300" />
+                      </div>
                       <div className="flex flex-col">
-                        <span className="text-[9px] uppercase text-slate-400 font-bold">End Date</span>
+                        <span className="text-[8px] uppercase text-slate-400 font-bold">Conclusion</span>
                         <span className="text-xs font-bold text-slate-700">{formatDate(event.endDate)}</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-8">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-4 md:gap-8">
                     <div className="flex items-center gap-2.5">
                       <MapPin size={16} className="text-[#C5A059]" />
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                        {event.location ?? 'TBD'}
+                      <span className="text-[10px] md:text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                        {event.location ?? 'Chambers / TBD'}
                       </span>
                     </div>
                     {event.isMandatory && (
-                      <div className="flex items-center gap-2.5 text-red-600 bg-red-50 px-3 py-1 rounded-xl">
+                      <div className="flex items-center gap-2 text-red-600 bg-red-50 px-3 py-1 rounded-lg w-fit">
                         <AlertCircle size={14} />
                         <span className="text-[9px] font-black uppercase tracking-widest">Mandatory Appearance</span>
                       </div>
@@ -222,19 +228,12 @@ const JudgeEventsPage = () => {
                   </div>
 
                   {event.description && (
-                    <div className="bg-slate-50 rounded-2xl p-6 border-l-4 border-[#C5A059]">
-                      <p className="text-slate-600 text-sm leading-relaxed italic line-clamp-2 group-hover:line-clamp-none transition-all">
+                    <div className="bg-slate-50/80 rounded-xl md:rounded-2xl p-4 md:p-6 border-l-4 border-[#C5A059]">
+                      <p className="text-slate-600 text-xs md:text-sm leading-relaxed italic line-clamp-3 group-hover:line-clamp-none transition-all">
                         {event.description}
                       </p>
                     </div>
                   )}
-                </div>
-
-                {/* Mobile View Details Button */}
-                <div className="md:hidden p-8 pt-0">
-                   <button className="w-full flex items-center justify-center gap-2 bg-slate-100 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest text-[#355E3B]">
-                     View Registry File <ArrowRight size={14} />
-                   </button>
                 </div>
               </div>
             );
