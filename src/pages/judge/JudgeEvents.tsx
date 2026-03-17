@@ -67,7 +67,7 @@ const JudgeEventsPage = () => {
              <span className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">ORHC</span>
           </div>
           <h1 className="text-[#355E3B] font-serif text-3xl md:text-4xl font-black tracking-tight">
-            Judicial Events 
+            Events 
           </h1>
           <p className="text-slate-500 text-xs md:text-sm font-medium italic">
             Office of the Registrar High Court

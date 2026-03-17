@@ -79,10 +79,7 @@ const AdminNoticesPage = () => {
       {/* HEADER */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end border-b border-slate-200 pb-6 gap-4">
         <div className="text-left">
-          <h1 className="text-2xl md:text-3xl font-serif font-bold text-[#355E3B]">Registry Communications</h1>
-          <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-slate-400 mt-1">
-            Official Briefs, Circulars & Judicial Notices
-          </p>
+          <h1 className="text-2xl md:text-3xl font-serif font-bold text-[#355E3B]">ORHC Communications</h1>
         </div>
 
         <button

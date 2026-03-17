@@ -150,7 +150,7 @@ const JudgeMessagePage = ({ isOpen = true, onClose }: JudgeMessageProps) => {
                   : "text-slate-400 hover:text-slate-600"
                 }`}
               >
-                {tab === "broadcast" ? "Announcements" : "Registry Direct"}
+                {tab === "broadcast" ? "ORHC Broadcast" : "ORHC Team"}
                 {(counts[tab as keyof typeof counts] ?? 0) > 0 && (
                   <span className="ml-2 bg-[#C5A059] text-white px-2 py-0.5 rounded-full text-[10px] font-bold shadow-sm">
                     {counts[tab as keyof typeof counts]}
@@ -167,7 +167,6 @@ const JudgeMessagePage = ({ isOpen = true, onClose }: JudgeMessageProps) => {
                 key={group._id}
                 onClick={() => {
                   setActiveChatId(group._id);
-                  // Load thread data immediately
                   dispatch(fetchUserMessages(
                     group.type === "broadcast" ? { isBroadcast: true } : { receiver: userId }
                   ));
@@ -180,7 +179,7 @@ const JudgeMessagePage = ({ isOpen = true, onClose }: JudgeMessageProps) => {
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-start mb-0.5">
                     <h3 className="text-[15px] font-bold text-slate-900 truncate">{group.name}</h3>
-                    <span className="text-[10px] font-black text-[#C5A059] uppercase tracking-wider">Registry</span>
+                    <span className="text-[10px] font-black text-[#C5A059] uppercase tracking-wider">ORHC</span>
                   </div>
                   <p className="text-[13px] text-slate-500 font-medium truncate">
                     {group.description || "Secure Judicial Channel"}
@@ -203,7 +202,6 @@ const JudgeMessagePage = ({ isOpen = true, onClose }: JudgeMessageProps) => {
 
         {/* VIEW 2: ACTIVE CONVERSATION VIEW */}
         <div className={`flex flex-col h-full bg-[#efe7dd] relative ${activeChatId ? 'flex' : 'hidden'}`}>
-          {/* Subtle Judicial Pattern Background */}
           <div className="absolute inset-0 opacity-[0.04] pointer-events-none bg-[url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png')]" />
 
           {/* Chat Header */}
@@ -225,7 +223,7 @@ const JudgeMessagePage = ({ isOpen = true, onClose }: JudgeMessageProps) => {
                 {groups.find(g => g._id === activeChatId)?.name || "Judicial Thread"}
               </h2>
               <p className="text-[11px] text-emerald-600 font-extrabold uppercase tracking-widest flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" /> Verified Registry
+                <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" /> Verified {activeTab === "broadcast" ? "ORHC Broadcast" : "ORHC Team"}
               </p>
             </div>
           </header>
@@ -265,12 +263,12 @@ const JudgeMessagePage = ({ isOpen = true, onClose }: JudgeMessageProps) => {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Chat Footer / Verified Badge */}
+          {/* Chat Footer */}
           <div className="p-4 bg-white/90 backdrop-blur-md z-10 flex items-center justify-center border-t border-slate-200/50">
             <div className="flex items-center gap-2.5 px-5 py-2 bg-[#355E3B]/5 rounded-full border border-[#355E3B]/10">
               <ShieldCheck size={16} className="text-[#355E3B]" />
               <span className="text-[11px] font-black text-[#355E3B] font-serif uppercase tracking-tighter">
-                Official Judicial Channel
+                ORHC MESSAGING CHANNEL
               </span>
             </div>
           </div>

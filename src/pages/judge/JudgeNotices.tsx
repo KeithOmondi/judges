@@ -42,11 +42,8 @@ const JudgeNoticesPage = () => {
       {/* HEADER - Centered on mobile for better balance */}
       <div className="border-b border-slate-200 pb-6 text-center lg:text-left">
         <h1 className="text-[#355E3B] font-serif text-2xl md:text-3xl lg:text-4xl font-extrabold mb-2 tracking-tight">
-          Judicial Notice Board
+          ORHC Notice Board
         </h1>
-        <p className="text-slate-500 text-[13px] md:text-sm font-medium">
-          Official registry records and judicial briefings from the ORHC Team.
-        </p>
       </div>
 
       {/* FILTER + SEARCH - Stacked perfectly on mobile */}

@@ -12,6 +12,7 @@ import {
   Loader2,
   Activity,
   ArrowRight,
+  Clock,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -68,7 +69,6 @@ const JudgeDashboardPage = () => {
   }, [dispatch, notices.length, events.length, groups.length]);
 
   /* -------------------- NOTICE LOGIC -------------------- */
-  // Filter for active notices and check if priority is "URGENT"
   const activeNotices = useMemo(() => {
     const now = new Date();
     return notices.filter((notice: INotice) => {
@@ -84,10 +84,8 @@ const JudgeDashboardPage = () => {
   const sortedNotices = useMemo(() => {
     return [...activeNotices]
       .sort((a, b) => {
-        // Priority sort first
         if (a.priority === "URGENT" && b.priority !== "URGENT") return -1;
         if (a.priority !== "URGENT" && b.priority === "URGENT") return 1;
-        // Date sort second
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       })
       .slice(0, 5);
@@ -96,10 +94,7 @@ const JudgeDashboardPage = () => {
   /* -------------------- MESSAGE LOGIC -------------------- */
   const messageStats = useMemo(() => {
     const unread = groups.reduce((acc, group) => acc + (group.unreadCount || 0), 0);
-    return {
-      unread,
-      totalChannels: groups.length
-    };
+    return { unread, totalChannels: groups.length };
   }, [groups]);
 
   /* -------------------- EVENT LOGIC -------------------- */
@@ -118,25 +113,31 @@ const JudgeDashboardPage = () => {
 
   const isOngoing = displayEvent?.status === "ONGOING";
   const displayName = user?.name || "Justice";
+
+  // Date Formatting for the Event Box
   const startDate = displayEvent ? new Date(displayEvent.startDate) : null;
   const endDate = displayEvent ? new Date(displayEvent.endDate) : null;
   const isMultiDay = startDate && endDate && startDate.toDateString() !== endDate.toDateString();
 
+  const formatDateLabel = (date: Date) => {
+    return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-slate-800 p-8 font-sans">
-      <div className="max-w-7xl mx-auto space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="min-h-screen bg-[#F8F9FA] text-slate-800 p-4 md:p-8 font-sans">
+      <div className="max-w-7xl mx-auto space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
         
         {/* HEADER */}
         <div className="flex flex-col md:flex-row md:items-end justify-between border-b border-slate-200 pb-6 gap-4">
           <div className="space-y-1">
-            <h1 className="text-4xl font-serif text-[#355E3B]">
+            <h1 className="text-3xl md:text-4xl font-serif text-[#355E3B]">
               Welcome, <span className="capitalize">Judge {displayName}</span>
             </h1>
-            <p className="text-slate-500 text-xs font-black uppercase tracking-[0.2em]">
-              Kenya High Court • Judicial Performance Portal
+            <p className="text-slate-500 text-[10px] font-black uppercase tracking-[0.2em]">
+              Performance Management & Monitoring Dashboard
             </p>
           </div>
-          <div className="text-right hidden md:block">
+          <div className="text-left hidden md:block">
             <p className="text-[10px] font-bold text-slate-400 uppercase">Current Session</p>
             <p className="text-sm font-serif text-[#355E3B]">
               {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
@@ -145,12 +146,12 @@ const JudgeDashboardPage = () => {
         </div>
 
         {/* STATS ROW */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
           <Link to="/judge/notices">
             <StatCard
               title="Notices"
               value={activeNotices.length}
-              subtext={urgentNoticesCount > 0 ? `${urgentNoticesCount} Urgent Actions Required` : "Registry Overview"}
+              subtext={urgentNoticesCount > 0 ? `${urgentNoticesCount} Urgent Actions Required` : "System Overview"}
               loading={noticesLoading && notices.length === 0}
               urgent={urgentNoticesCount > 0}
             />
@@ -161,8 +162,8 @@ const JudgeDashboardPage = () => {
               title="Messages"
               value={messageStats.unread}
               subtext={messageStats.unread > 0 
-                ? `${messageStats.unread} of ${messageStats.totalChannels} unread messages` 
-                : "No pending messages"}
+                ? `${messageStats.unread} Unread Messages` 
+                : "No pending alerts"}
               loading={chatLoading && groups.length === 0}
               urgent={messageStats.unread > 0}
             />
@@ -172,7 +173,7 @@ const JudgeDashboardPage = () => {
             <StatCard
               title="Events"
               value={events.length}
-              subtext="Upcoming Event(s)"
+              subtext="Upcoming Calendar"
               loading={eventsLoading && events.length === 0}
             />
           </Link>
@@ -180,8 +181,8 @@ const JudgeDashboardPage = () => {
           <Link to="/judge/documents">
             <StatCard
               title="Program"
-              value="Active"
-              subtext="Click to view >>>"
+              value="ACTIVE"
+              subtext="View All Documents >>>"
               loading={false}
             />
           </Link>
@@ -191,41 +192,78 @@ const JudgeDashboardPage = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           
           {/* MAIN EVENT BOX */}
-          <div className="lg:col-span-2 bg-white border border-slate-200 rounded-sm p-8 shadow-sm relative">
+          <div className="lg:col-span-2 bg-white border border-slate-200 rounded-sm p-6 md:p-8 shadow-sm relative">
              <div className="flex items-center justify-between mb-8">
               <div className="flex items-center gap-3">
                 {isOngoing ? <Activity className="text-red-600 animate-pulse" size={22} /> : <Calendar className="text-[#C5A059]" size={22} />}
                 <h2 className="text-[#355E3B] font-serif text-2xl">
-                  {isOngoing ? "Ongoing Assignment" : "Upcoming Events"}
+                  {isOngoing ? "Ongoing Assignment" : "Upcoming Event"}
                 </h2>
               </div>
             </div>
 
             {displayEvent && startDate && endDate ? (
               <div className="flex flex-col md:flex-row gap-8 items-start mb-4">
-                <div className={`${isOngoing ? 'bg-red-900' : 'bg-[#355E3B]'} p-6 text-center min-w-[150px] rounded-sm shadow-md`}>
+                {/* CALENDAR ICON BOX - Shows Start Date primarily, End Date secondary */}
+                <div className={`${isOngoing ? 'bg-red-900' : 'bg-[#355E3B]'} p-6 text-center min-w-[150px] w-full md:w-auto rounded-sm shadow-md`}>
                   <p className="text-[#C5A059] text-[11px] uppercase font-black tracking-widest mb-1">
                     {startDate.toLocaleString("en-us", { month: "short" }).toUpperCase()}
                   </p>
                   <div className="flex items-center justify-center gap-1 text-white font-serif font-bold">
                     <span className="text-5xl">{startDate.getDate()}</span>
                     {isMultiDay && (
-                      <><span className="text-2xl text-white/30 mx-1">-</span><span className="text-4xl text-[#C5A059]">{endDate.getDate()}</span></>
+                      <>
+                        <span className="text-2xl text-white/30 mx-1">-</span>
+                        <span className="text-4xl text-[#C5A059]">{endDate.getDate()}</span>
+                      </>
                     )}
                   </div>
                   <p className="text-white/50 text-[10px] font-bold mt-2">{startDate.getFullYear()}</p>
                 </div>
 
+                {/* EVENT DETAILS */}
                 <div className="space-y-6 flex-1">
-                  <h3 className="text-[#355E3B] text-2xl font-serif font-bold leading-tight">{displayEvent.title}</h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-8 text-sm text-slate-600">
+                  <div>
+                    <h3 className="text-[#355E3B] text-2xl font-serif font-bold leading-tight mb-3">
+                      {displayEvent.title}
+                    </h3>
+                    
+                    {/* Explicit Date Range Row */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-y border-slate-50 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 bg-slate-50 rounded-full text-[#C5A059]">
+                          <Clock size={14} />
+                        </div>
+                        <div>
+                          <p className="text-[9px] uppercase font-black text-slate-400">Commencement</p>
+                          <p className="text-xs font-bold text-slate-700">{formatDateLabel(startDate)}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 bg-slate-50 rounded-full text-slate-300">
+                          <ArrowRight size={14} />
+                        </div>
+                        <div>
+                          <p className="text-[9px] uppercase font-black text-slate-400">Conclusion</p>
+                          <p className="text-xs font-bold text-slate-700">{formatDateLabel(endDate)}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
                     <div className="flex items-start gap-3">
                         <MapPin size={18} className="text-[#C5A059] shrink-0" />
                         <div>
-                          <p className="text-[10px] uppercase font-bold text-slate-400">Location</p>
-                          <p className="font-bold text-slate-700">{displayEvent.location}</p>
+                          <p className="text-[10px] uppercase font-bold text-slate-400">Venue</p>
+                          <p className="font-bold text-sm text-slate-700">{displayEvent.location || "TBD"}</p>
                         </div>
                     </div>
+                    {displayEvent.isMandatory && (
+                      <div className="flex items-center gap-2 text-red-600 bg-red-50 border border-red-100 px-3 py-1 rounded-sm font-bold text-[9px] uppercase tracking-tighter">
+                         <Activity size={14} /> Mandatory Appearance
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -238,7 +276,7 @@ const JudgeDashboardPage = () => {
           </div>
 
           {/* NOTICES BOX */}
-          <div className="bg-white border border-slate-200 rounded-sm p-8 shadow-sm flex flex-col">
+          <div className="bg-white border border-slate-200 rounded-sm p-6 md:p-8 shadow-sm flex flex-col">
             <div className="flex items-center gap-3 mb-8">
               <FileText className="text-[#C5A059]" size={20} />
               <h2 className="text-[#355E3B] font-serif text-xl font-bold">Recent Notices</h2>
@@ -271,7 +309,7 @@ const JudgeDashboardPage = () => {
             </div>
             
             <Link to="/judge/notices" className="mt-8 pt-6 border-t border-slate-100 flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-[#355E3B] hover:text-[#C5A059] transition-all group">
-              View Full Archive <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+              View All Notices <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
             </Link>
           </div>
         </div>

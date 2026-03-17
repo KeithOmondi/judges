@@ -4,7 +4,7 @@ export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
   withCredentials: true,
   // CRITICAL: Prevent infinite hangs if the server is unresponsive
-  timeout: 8000, 
+  timeout: 60000, 
 });
 
 // Placeholder for the logout function to avoid circular imports

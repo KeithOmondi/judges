@@ -148,7 +148,7 @@ const AdminUsers = () => {
               <UserCog size={24} className="md:w-7 md:h-7" />
             </div>
             <div>
-              <h1 className="font-serif font-bold text-lg md:text-2xl tracking-tight uppercase">Registry</h1>
+              <h1 className="font-serif font-bold text-lg md:text-2xl tracking-tight uppercase">JUDGES MANAGEMENT</h1>
               <p className="text-[9px] md:text-[10px] text-white/70 uppercase tracking-widest font-medium italic">Secure Directory</p>
             </div>
           </div>

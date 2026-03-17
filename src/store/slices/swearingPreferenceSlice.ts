@@ -5,12 +5,15 @@ import {
 } from "@reduxjs/toolkit";
 import { api } from "../../api/axios";
 
-// --- UPDATED TYPES ---
+/* =====================================================
+    UPDATED TYPES
+===================================================== */
+
 export interface Judge {
   _id: string;
   name: string;
   title: string;
-  description: string; // Combined field for the profile message
+  description: string;
   imageUrl: string;
   imagePublicId: string;
 }
@@ -31,10 +34,19 @@ export interface ProgramItem {
   location: string;
 }
 
+// New interface reflecting the updated Model
+export interface ProgramData {
+  items: ProgramItem[];
+  scheduledRelease: string | null;
+  programFileUrl?: string;
+  programFilePublicId?: string;
+  isLocked?: boolean; // UI helper from backend
+}
+
 interface CeremonyState {
   judges: Judge[];
   presentations: Presentation[];
-  program: ProgramItem[];
+  program: ProgramData; // Now an object, not an array
   loading: boolean;
   error: string | null;
   success: boolean;
@@ -43,7 +55,10 @@ interface CeremonyState {
 const initialState: CeremonyState = {
   judges: [],
   presentations: [],
-  program: [],
+  program: {
+    items: [],
+    scheduledRelease: null,
+  },
   loading: false,
   error: null,
   success: false,
@@ -106,14 +121,15 @@ export const addPresentation = createAsyncThunk<
   }
 });
 
+// Updated to accept FormData for PDF + JSON items + Date
 export const updateProgram = createAsyncThunk<
   any,
-  ProgramItem[],
+  FormData,
   { rejectValue: string }
->("ceremony/updateProgram", async (programItems, thunkAPI) => {
+>("ceremony/updateProgram", async (formData, thunkAPI) => {
   try {
-    const response = await api.put("/oath/court-info/program", {
-      programItems,
+    const response = await api.put("/oath/court-info/program", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
     });
     return response.data;
   } catch (error: any) {
@@ -156,7 +172,6 @@ const ceremonySlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Initial Fetch
       .addCase(fetchCeremonyInfo.pending, (state: CeremonyState) => {
         state.loading = true;
       })
@@ -166,10 +181,11 @@ const ceremonySlice = createSlice({
           state.loading = false;
           state.judges = action.payload.judges || [];
           state.presentations = action.payload.presentations || [];
-          state.program = action.payload.program || [];
+          // Ensure program is an object
+          state.program = action.payload.program || initialState.program;
         },
       )
-      // Generic Success Handler for Mutations (Add/Delete/Update)
+      // Generic Success Handler
       .addMatcher(
         (action) =>
           action.type.endsWith("/fulfilled") &&
@@ -177,11 +193,9 @@ const ceremonySlice = createSlice({
         (state: CeremonyState, action: PayloadAction<any>) => {
           state.loading = false;
           state.success = true;
-          // Guard against undefined payload
           if (action.payload) {
             state.judges = action.payload.judges ?? state.judges;
-            state.presentations =
-              action.payload.presentations ?? state.presentations;
+            state.presentations = action.payload.presentations ?? state.presentations;
             state.program = action.payload.program ?? state.program;
           }
         },
@@ -194,7 +208,7 @@ const ceremonySlice = createSlice({
           state.error = action.payload;
         },
       )
-      // Generic Pending Handler (Excluding fetchAll)
+      // Generic Pending Handler
       .addMatcher(
         (action) =>
           action.type.endsWith("/pending") &&

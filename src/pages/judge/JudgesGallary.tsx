@@ -1,19 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
-import { fetchGallery,  type IGallery } from "../../store/slices/gallerySlice";
+import { fetchGallery, type IGallery } from "../../store/slices/gallerySlice";
 import { 
   Maximize2, 
   X, 
   Play, 
   Search, 
-  Clock, 
   ShieldCheck,
   Calendar,
   User,
-  Tag,
   Download,
-  AlertCircle
+  AlertCircle,
+  Image as ImageIcon,
+  Video as VideoIcon,
+  LayoutGrid
 } from "lucide-react";
+
+type MediaTypeFilter = "all" | "image" | "video";
 
 const JudgeGallery = () => {
   const dispatch = useAppDispatch();
@@ -21,62 +24,86 @@ const JudgeGallery = () => {
 
   // UI States
   const [searchTerm, setSearchTerm] = useState("");
+  const [activeFilter, setActiveFilter] = useState<MediaTypeFilter>("all");
   const [selectedMedia, setSelectedMedia] = useState<IGallery | null>(null);
 
   useEffect(() => {
-  // 1. Initial Fetch
-  dispatch(fetchGallery({}));
+    dispatch(fetchGallery());
 
-  // 2. Poll the server every 10 seconds to check for new evidence
-  const pollInterval = setInterval(() => {
-    dispatch(fetchGallery({}));
-  }, 10000); 
+    // Poll for new evidence every 30 seconds (conservative polling)
+    const pollInterval = setInterval(() => {
+      dispatch(fetchGallery());
+    }, 30000); 
 
-  // 3. Re-fetch when the Judge switches back to this tab
-  const handleFocus = () => dispatch(fetchGallery({}));
-  window.addEventListener("focus", handleFocus);
+    const handleFocus = () => dispatch(fetchGallery());
+    window.addEventListener("focus", handleFocus);
 
-  return () => {
-    clearInterval(pollInterval);
-    window.removeEventListener("focus", handleFocus);
-  };
-}, [dispatch]);
+    return () => {
+      clearInterval(pollInterval);
+      window.removeEventListener("focus", handleFocus);
+    };
+  }, [dispatch]);
 
-  // Comprehensive client-side filtering
-  const filteredItems = items.filter(item => 
-    item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (item.uploadedBy?.name || "").toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Combined Filtering Logic
+  const filteredItems = useMemo(() => {
+    return items.filter(item => {
+      const matchesSearch = 
+        (item.description || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (item.uploadedBy?.name || "").toLowerCase().includes(searchTerm.toLowerCase());
+      
+      const matchesType = activeFilter === "all" || item.resourceType === activeFilter;
+
+      return matchesSearch && matchesType;
+    });
+  }, [items, searchTerm, activeFilter]);
 
   return (
-    <div className="flex flex-col h-full bg-[#F8FAFC] font-sans overflow-hidden">
+    <div className="flex flex-col h-screen bg-[#F8FAFC] font-sans overflow-hidden">
       {/* HEADER SECTION */}
       <header className="bg-[#1A2F1F] text-white px-8 py-6 shadow-2xl z-20 border-b border-white/5">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="flex items-center gap-4">
-            <div className="bg-[#EFBF04] p-2.5 rounded-xl text-[#1A2F1F] shadow-lg shadow-yellow-500/20">
+            <div className="bg-[#EFBF04] p-2.5 rounded-xl text-[#1A2F1F]">
               <ShieldCheck size={28} />
             </div>
             <div>
               <h1 className="font-serif font-bold text-2xl uppercase tracking-tight text-white">
-                OFFICE OF THE REGISTRAR HIGH COURT
+                MEDIA GALLERY
               </h1>
-              <p className="text-[10px] text-white/50 uppercase tracking-[0.3em] font-black">
-                GALLERRY ACCESS
-              </p>
             </div>
           </div>
 
-          <div className="relative w-full md:w-96">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" size={20} />
-            <input 
-              type="text"
-              placeholder="Query by title, category, or officer..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-white/5 border border-white/10 rounded-2xl pl-12 pr-4 py-4 text-sm text-white placeholder:text-white/20 outline-none focus:ring-2 focus:ring-[#EFBF04]/50 focus:bg-white/10 transition-all shadow-inner"
-            />
+          <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
+            {/* TYPE SELECTOR */}
+            <div className="flex bg-white/5 p-1 rounded-xl border border-white/10">
+              {(["all", "image", "video"] as const).map((type) => (
+                <button
+                  key={type}
+                  onClick={() => setActiveFilter(type)}
+                  className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
+                    activeFilter === type 
+                      ? "bg-[#EFBF04] text-[#1A2F1F] shadow-lg" 
+                      : "text-white/60 hover:text-white"
+                  }`}
+                >
+                  {type === "all" && <LayoutGrid size={14} className="inline mr-2" />}
+                  {type === "image" && <ImageIcon size={14} className="inline mr-2" />}
+                  {type === "video" && <VideoIcon size={14} className="inline mr-2" />}
+                  {type}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative w-full md:w-80">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" size={18} />
+              <input 
+                type="text"
+                placeholder="Search description or officer..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full bg-white/5 border border-white/10 rounded-xl pl-12 pr-4 py-3 text-sm text-white placeholder:text-white/20 outline-none focus:ring-2 focus:ring-[#EFBF04]/50 transition-all"
+              />
+            </div>
           </div>
         </div>
       </header>
@@ -86,54 +113,49 @@ const JudgeGallery = () => {
         <div className="max-w-7xl mx-auto">
           {loading && items.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-[50vh]">
-              <div className="relative">
-                <ShieldCheck size={64} className="text-[#355E3B] opacity-20 animate-pulse" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-12 h-12 border-2 border-[#EFBF04] border-t-transparent rounded-full animate-spin" />
-                </div>
-              </div>
-              <span className="mt-6 text-[11px] font-black text-slate-400 uppercase tracking-[0.4em]">Decrypting Assets...</span>
+              <div className="w-12 h-12 border-2 border-[#EFBF04] border-t-transparent rounded-full animate-spin" />
+              <span className="mt-6 text-[11px] font-black text-slate-400 uppercase tracking-[0.4em]">Loading Registry...</span>
             </div>
           ) : filteredItems.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-[40vh] text-slate-400 border-2 border-dashed border-slate-200 rounded-3xl">
               <AlertCircle size={48} className="mb-4 opacity-20" />
-              <p className="text-sm font-bold uppercase tracking-widest">No matching registry entries found</p>
-              <button 
-                onClick={() => setSearchTerm("")}
-                className="mt-4 text-[10px] text-[#355E3B] font-black uppercase underline tracking-widest"
-              >
-                Clear Search Parameters
-              </button>
+              <p className="text-sm font-bold uppercase tracking-widest">No matching media entries found</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {filteredItems.map((item) => (
                 <div 
                   key={item._id}
                   onClick={() => setSelectedMedia(item)}
-                  className="group bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200 cursor-pointer hover:shadow-2xl hover:-translate-y-2 transition-all duration-500"
+                  className="group bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200 cursor-pointer hover:shadow-xl transition-all duration-300"
                 >
-                  <div className="aspect-[4/3] relative bg-slate-900 overflow-hidden">
+                  <div className="aspect-square relative bg-slate-900 overflow-hidden">
                     {item.resourceType === "video" ? (
                       <div className="w-full h-full flex items-center justify-center">
-                        <div className="z-10 bg-white/10 backdrop-blur-md p-4 rounded-full group-hover:scale-110 transition-transform">
-                          <Play size={24} className="text-white fill-white" />
+                        <div className="z-10 bg-white/20 backdrop-blur-md p-3 rounded-full">
+                          <Play size={20} className="text-white fill-white" />
                         </div>
-                        <video className="absolute inset-0 w-full h-full object-cover opacity-50" src={item.url} muted />
+                        <video className="absolute inset-0 w-full h-full object-cover opacity-60" src={item.url} />
                       </div>
                     ) : (
-                      <img src={item.url} alt={item.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                      <img src={item.url} alt="Gallery item" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                     )}
                     
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#1A2F1F] via-transparent to-transparent opacity-80" />
-                    <div className="absolute bottom-4 left-4 right-4 flex justify-between items-end">
-                      <div>
-                         <span className={`text-[9px] font-black px-2 py-0.5 rounded uppercase tracking-widest shadow-sm ${item.category === 'evidence' ? 'bg-red-500 text-white' : 'bg-[#EFBF04] text-[#1A2F1F]'}`}>
-                           {item.category}
-                         </span>
-                         <h3 className="text-white font-bold text-sm mt-1 truncate max-w-[150px]">{item.title}</h3>
-                      </div>
-                      <Maximize2 size={18} className="text-white/70 group-hover:text-[#EFBF04] transition-colors" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <div className="absolute bottom-4 left-4 right-4 flex justify-between items-center opacity-0 group-hover:opacity-100 transition-all transform translate-y-2 group-hover:translate-y-0">
+                       <p className="text-white text-[10px] font-bold uppercase tracking-widest truncate">View Details</p>
+                       <Maximize2 size={16} className="text-[#EFBF04]" />
+                    </div>
+                  </div>
+                  <div className="p-4">
+                    <p className="text-slate-600 text-xs line-clamp-2 italic min-h-[32px]">
+                      "{item.description || "No description provided."}"
+                    </p>
+                    <div className="mt-3 pt-3 border-t border-slate-100 flex justify-between items-center">
+                       <span className="text-[9px] font-black text-slate-400 uppercase">{new Date(item.createdAt).toLocaleDateString()}</span>
+                       <span className="text-[9px] font-black text-[#355E3B] uppercase tracking-tighter bg-slate-100 px-2 py-0.5 rounded">
+                         {item.resourceType}
+                       </span>
                     </div>
                   </div>
                 </div>
@@ -143,87 +165,66 @@ const JudgeGallery = () => {
         </div>
       </main>
 
-      {/* ENHANCED LIGHTBOX MODAL */}
+      {/* LIGHTBOX MODAL */}
       {selectedMedia && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8 animate-in fade-in zoom-in-95 duration-300">
-          <div className="absolute inset-0 bg-[#0F172A]/98 backdrop-blur-xl" onClick={() => setSelectedMedia(null)} />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8">
+          <div className="absolute inset-0 bg-[#0F172A]/95 backdrop-blur-md" onClick={() => setSelectedMedia(null)} />
           
-          <div className="relative w-full max-w-7xl h-full max-h-[90vh] bg-[#1E293B] rounded-3xl overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)] border border-white/10 flex flex-col lg:flex-row">
+          <div className="relative w-full max-w-6xl h-full max-h-[85vh] bg-[#1E293B] rounded-2xl overflow-hidden shadow-2xl border border-white/10 flex flex-col lg:flex-row">
             
             {/* Media Canvas */}
-            <div className="flex-[2] bg-white relative flex items-center justify-center">
-               <button 
+            <div className="flex-[3] bg-black/20 relative flex items-center justify-center">
+              <button 
                 onClick={() => setSelectedMedia(null)}
-                className="absolute top-6 left-6 z-50 p-3 bg-white/5 hover:bg-white/10 text-white/50 hover:text-white rounded-xl backdrop-blur-md transition-all border border-white/10"
+                className="absolute top-6 left-6 z-50 p-2 bg-black/50 text-white rounded-lg hover:bg-black transition-colors"
               >
-                <X size={24} />
+                <X size={20} />
               </button>
 
               {selectedMedia.resourceType === "video" ? (
-                <video controls autoPlay className="w-full h-full max-h-[85vh] object-contain" src={selectedMedia.url} />
+                <video controls autoPlay className="w-full h-full object-contain" src={selectedMedia.url} />
               ) : (
-                <img src={selectedMedia.url} alt={selectedMedia.title} className="w-full h-full object-contain p-4" />
+                <img src={selectedMedia.url} alt="Full view" className="w-full h-full object-contain p-4" />
               )}
             </div>
 
             {/* Sidebar Metadata */}
-            <div className="flex-1 min-w-[380px] bg-[#1E293B] border-l border-white/5 p-8 flex flex-col justify-between overflow-y-auto">
-              <div>
+            <div className="flex-1 min-w-[320px] bg-[#1E293B] p-8 flex flex-col border-l border-white/5">
+              <div className="flex-1">
                 <div className="flex items-center gap-2 mb-6">
-                  <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                  <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.3em]">Secure Asset View</span>
-                </div>
-
-                <h2 className="text-3xl font-serif font-bold text-white mb-2 leading-tight">
-                  {selectedMedia.title}
-                </h2>
-                
-                <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#EFBF04]/10 border border-[#EFBF04]/20 rounded-lg mb-8">
-                  <Tag size={12} className="text-[#EFBF04]" />
-                  <span className="text-[10px] font-black text-[#EFBF04] uppercase tracking-widest">{selectedMedia.category}</span>
+                  <span className="text-[10px] font-black text-[#EFBF04] uppercase tracking-[0.3em]">Registry Secure View</span>
                 </div>
 
                 <div className="space-y-6">
                   <div>
-                    <h4 className="text-[10px] font-black text-white/30 uppercase tracking-widest mb-3">Analysis / Description</h4>
-                    <p className="text-slate-300 text-sm leading-relaxed bg-white/5 p-5 rounded-2xl border border-white/5 italic">
-                      "{selectedMedia.description || "No official report filed for this visual asset."}"
+                    <h4 className="text-[10px] font-black text-white/30 uppercase tracking-widest mb-2">Description</h4>
+                    <p className="text-slate-300 text-sm leading-relaxed italic">
+                      {selectedMedia.description || "No official report filed."}
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4">
-                    <div className="flex items-center gap-4 p-4 bg-white/5 rounded-2xl border border-white/5">
-                      <div className="p-2 bg-blue-500/10 rounded-lg text-blue-400">
-                        <User size={18} />
-                      </div>
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3">
+                      <User size={16} className="text-[#EFBF04]" />
                       <div>
-                        <p className="text-[9px] font-black text-white/30 uppercase tracking-widest">Reporting Officer</p>
-                        <p className="text-sm font-bold text-white">{selectedMedia.uploadedBy?.name || "System Automated"}</p>
+                        <p className="text-[9px] font-black text-white/30 uppercase">Uploader</p>
+                        <p className="text-sm font-bold text-white">{selectedMedia.uploadedBy?.name || "System"}</p>
                       </div>
                     </div>
-
-                    <div className="flex items-center gap-4 p-4 bg-white/5 rounded-2xl border border-white/5">
-                      <div className="p-2 bg-purple-500/10 rounded-lg text-purple-400">
-                        <Calendar size={18} />
-                      </div>
+                    <div className="flex items-center gap-3">
+                      <Calendar size={16} className="text-[#EFBF04]" />
                       <div>
-                        <p className="text-[9px] font-black text-white/30 uppercase tracking-widest">Entry Date</p>
-                        <p className="text-sm font-bold text-white">{new Date(selectedMedia.createdAt).toLocaleDateString(undefined, { dateStyle: 'long' })}</p>
+                        <p className="text-[9px] font-black text-white/30 uppercase">Filed On</p>
+                        <p className="text-sm font-bold text-white">{new Date(selectedMedia.createdAt).toLocaleDateString()}</p>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-8 pt-8 border-t border-white/5 flex gap-3">
-                <button className="flex-1 flex items-center justify-center gap-2 bg-[#EFBF04] hover:bg-[#fcd34d] text-[#1A2F1F] font-black text-xs py-4 rounded-2xl transition-all active:scale-95 shadow-lg shadow-yellow-500/10">
+              <div className="mt-8 pt-6 border-t border-white/5">
+                <button className="w-full flex items-center justify-center gap-2 bg-[#EFBF04] hover:bg-[#fcd34d] text-[#1A2F1F] font-black text-xs py-4 rounded-xl transition-all active:scale-95 shadow-lg">
                   <Download size={16} /> DOWNLOAD ASSET
-                </button>
-                <button 
-                  title="Registry Timestamp"
-                  className="p-4 bg-white/5 hover:bg-white/10 text-white rounded-2xl border border-white/10 transition-all"
-                >
-                  <Clock size={18} />
                 </button>
               </div>
             </div>
