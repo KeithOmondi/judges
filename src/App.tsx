@@ -8,6 +8,7 @@ import AppRoutes from "./routes/AppRoutes";
 import { store, type AppDispatch, type RootState } from "./store/store";
 import { refreshUser } from "./store/slices/adminAuthSlice";
 import { disconnectSocket, initSocket } from "./services/socket";
+import InstallButton from "./components/InstallButton";
 
 /* =====================================================
    APP CONTENT
@@ -70,7 +71,12 @@ const App = () => {
   return (
     <Provider store={store}>
       <BrowserRouter>
+
+        {/* Install button should live INSIDE the app */}
+        <InstallButton />
+
         <AppContent />
+
         <Toaster
           position="top-right"
           toastOptions={{
@@ -82,9 +88,11 @@ const App = () => {
             },
           }}
         />
+
       </BrowserRouter>
     </Provider>
   );
 };
+
 
 export default App;
