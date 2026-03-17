@@ -162,7 +162,7 @@ const JudgeDashboardPage = () => {
               value={messageStats.unread}
               subtext={messageStats.unread > 0 
                 ? `${messageStats.unread} of ${messageStats.totalChannels} unread messages` 
-                : "No pending transmissions"}
+                : "No pending messages"}
               loading={chatLoading && groups.length === 0}
               urgent={messageStats.unread > 0}
             />
