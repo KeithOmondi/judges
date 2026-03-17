@@ -14,7 +14,6 @@ import eventsReducer from "./slices/eventSlice";
 import userChatReducer from "./slices/userChatSlice";
 import pushReducer from "./slices/pushSlice";
 import ceremonyReducer from "./slices/swearingPreferenceSlice";
-import gReducer from "./slices/gSlice";
 import galleryReducer from "./slices/gallerySlice";
 
 export const store = configureStore({
@@ -30,7 +29,6 @@ export const store = configureStore({
     userChat: userChatReducer,
     push: pushReducer,
     ceremony: ceremonyReducer,
-    g: gReducer,
     gallery: galleryReducer,
   },
 });
