@@ -9,6 +9,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
+      includeAssets: ["icon/pwa-192.png", "icon/pwa-512.png"], // Helpful for caching
       devOptions: {
         enabled: true,
         type: "module",
@@ -18,21 +19,21 @@ export default defineConfig({
         name: "High Court Portal",
         short_name: "HC Portal",
         description: "High Court Information Portal",
-        theme_color: "#355E3B", // Updated to match Judicial Green
+        theme_color: "#355E3B",
         background_color: "#ffffff",
         display: "standalone",
         start_url: "/",
         orientation: "portrait",
-        display_override: ["window-controls-overlay"], // Enables premium desktop title bar
+        display_override: ["window-controls-overlay"],
         icons: [
           {
-            src: "/icons/pwa-192.png",
+            src: "/icon/pwa-192.png", // Updated path to singular 'icon'
             sizes: "192x192",
             type: "image/png",
             purpose: "any" 
           },
           {
-            src: "/icons/pwa-512.png",
+            src: "/icon/pwa-512.png", // Updated path to singular 'icon'
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable" 
@@ -41,16 +42,16 @@ export default defineConfig({
         screenshots: [
           {
             src: "/screenshots/pwa-192.png",
-            sizes: "1280x720", // Ensure actual file is 1280x720
+            sizes: "1280x720",
             type: "image/png",
             form_factor: "wide",
             label: "High Court Portal Desktop"
           },
           {
             src: "/screenshots/pwa-512.png",
-            sizes: "720x1280", // Ensure actual file is 720x1280
+            sizes: "720x1280",
             type: "image/png",
-            form_factor: "narrow", // Explicitly set for mobile recognition
+            form_factor: "narrow",
             label: "High Court Portal Mobile"
           }
         ]
