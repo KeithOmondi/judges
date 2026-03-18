@@ -226,7 +226,7 @@ const JudgesReligion = () => {
               <div className="relative z-10">
                 <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
                   <div>
-                    <h2 className="text-2xl font-serif font-bold text-[#C5A059]">Order of Events</h2>
+                    <h2 className="text-2xl font-serif font-bold text-[#C5A059]">Under Review</h2>
                     <p className="text-white/40 text-[9px] font-bold uppercase tracking-[0.2em] mt-1">Official Program Schedule</p>
                   </div>
                   {program?.programFileUrl && !program?.isLocked && (
