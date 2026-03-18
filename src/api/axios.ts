@@ -1,13 +1,18 @@
-import axios from "axios";
+import axios, { type AxiosRequestConfig } from "axios";
+
+// Define an interface for our queue items
+interface FailedRequest {
+  resolve: (value: any) => void;
+  reject: (reason?: any) => void;
+  originalRequest: AxiosRequestConfig;
+}
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
   withCredentials: true,
-  // CRITICAL: Prevent infinite hangs if the server is unresponsive
   timeout: 60000, 
 });
 
-// Placeholder for the logout function to avoid circular imports
 let logoutHandler: () => void = () => {};
 
 export const injectLogout = (handler: () => void) => {
@@ -15,15 +20,15 @@ export const injectLogout = (handler: () => void) => {
 };
 
 let isRefreshing = false;
-let failedQueue: any[] = [];
+let failedQueue: FailedRequest[] = [];
 
 const processQueue = (error: any = null) => {
   failedQueue.forEach((prom) => {
     if (error) {
       prom.reject(error);
     } else {
-      // Re-run the original request
-      prom.resolve(api(prom.originalRequest));
+      // Use api.request to ensure headers/body are preserved correctly
+      prom.resolve(api.request(prom.originalRequest));
     }
   });
   failedQueue = [];
@@ -34,51 +39,46 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    // 1. Handle timeouts specifically
     if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
-      console.error("API Timeout: Server took too long to respond.");
       return Promise.reject(error);
     }
 
-    // 2. Prevent infinite loops on the refresh endpoint itself
-    if (originalRequest.url?.includes("/auth/refresh")) {
-      isRefreshing = false;
-      return Promise.reject(error);
-    }
-
-    // 3. Handle 401 Unauthorized
+    // 401 Unauthorized Logic
     if (error.response?.status === 401 && !originalRequest._retry) {
       
+      // If we are already refreshing, wait in line
       if (isRefreshing) {
-        // Queue the request while we wait for the first refresh to finish
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject, originalRequest });
         });
+      }
+
+      // If the 401 came FROM the refresh endpoint itself, kill the session
+      if (originalRequest.url?.includes("/auth/refresh")) {
+        isRefreshing = false;
+        logoutHandler();
+        return Promise.reject(error);
       }
 
       originalRequest._retry = true;
       isRefreshing = true;
 
       try {
-        // Use a clean axios instance for the refresh to avoid interceptor recursion
+        // Use the base axios to avoid recursion
         await axios.post(
           `${import.meta.env.VITE_API_URL}/auth/refresh`,
           {},
-          { withCredentials: true, timeout: 5000 }
+          { withCredentials: true }
         );
 
         isRefreshing = false;
         processQueue(null);
         
-        // Return the original request now that we are refreshed
-        return api(originalRequest);
+        return api.request(originalRequest);
       } catch (err) {
         isRefreshing = false;
         processQueue(err);
-        
-        // Session is dead. Clear the UI state.
-        logoutHandler();
-        
+        logoutHandler(); // This is what's throwing you back to login
         return Promise.reject(err);
       }
     }

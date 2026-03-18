@@ -24,12 +24,22 @@ const AppContent = () => {
   /* =====================================================
       AUTH SESSION RESTORE
   ===================================================== */
-  useEffect(() => {
-    if (!authChecked.current) {
-      authChecked.current = true;
-      dispatch(refreshUser());
-    }
-  }, [dispatch]);
+  /* =====================================================
+      AUTH SESSION RESTORE (Refined)
+===================================================== */
+useEffect(() => {
+  // If we already have a user (from a successful login), 
+  // we don't need to trigger a refresh check on mount.
+  if (user) {
+    authChecked.current = true;
+    return; 
+  }
+
+  if (!authChecked.current) {
+    authChecked.current = true;
+    dispatch(refreshUser());
+  }
+}, [dispatch, user]); // Added user to dependency array
 
   /* =====================================================
       SOCKET MANAGEMENT
