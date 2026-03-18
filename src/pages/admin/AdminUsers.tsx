@@ -27,6 +27,8 @@ import {
 
 type UserRole = "admin" | "judge" | "guest";
 
+// Identifying the Master Admin by PJ now instead of Email if necessary, 
+// but keeping your existing env variable logic for compatibility.
 const MASTER_ADMIN_EMAIL = import.meta.env.VITE_MASTER_ADMIN_EMAIL;
 
 const AdminUsers = () => {
@@ -34,14 +36,17 @@ const AdminUsers = () => {
   const { users, loading, error } = useAppSelector((state) => state.users);
   const { user: authUser } = useAppSelector((state) => state.auth);
 
+  // Authorization Check
   const isMasterAdmin = !!MASTER_ADMIN_EMAIL && authUser?.email === MASTER_ADMIN_EMAIL;
 
+  // New User State
   const [newUserName, setNewUserName] = useState("");
   const [newUserPJ, setNewUserPJ] = useState("");
   const [newUserCohort, setNewUserCohort] = useState<string>("");
   const [newUserRole, setNewUserRole] = useState<UserRole>("guest");
+  
+  // Search & Edit State
   const [searchTerm, setSearchTerm] = useState("");
-
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({ name: "", pj: "", cohort: "" });
 
@@ -59,19 +64,21 @@ const AdminUsers = () => {
 
   const handleCreateUser = async () => {
     if (!isMasterAdmin) return toast.error("Unauthorized: Master Admin access required");
-    if (!newUserName.trim() || !newUserPJ.trim()) return toast.error("Name and PJ number are mandatory");
+    if (!newUserName.trim() || !newUserPJ.trim()) {
+      return toast.error("Full Name and PJ Number are mandatory for registration");
+    }
 
     try {
       await dispatch(
         createAdminUser({
           name: newUserName.trim(),
-          pj: newUserPJ.trim(),
+          pj: newUserPJ.trim().toUpperCase(),
           role: newUserRole,
           cohort: newUserCohort ? parseInt(newUserCohort) : undefined,
         })
       ).unwrap();
 
-      toast.success(`${newUserRole.toUpperCase()} onboarded to registry`);
+      toast.success(`${newUserRole.toUpperCase()} successfully onboarded`);
       setNewUserName("");
       setNewUserPJ("");
       setNewUserCohort("");
@@ -96,13 +103,13 @@ const AdminUsers = () => {
         editAdminDetails({
           id,
           updates: {
-            name: editForm.name,
-            pj: editForm.pj,
+            name: editForm.name.trim(),
+            pj: editForm.pj.trim().toUpperCase(),
             cohort: editForm.cohort ? parseInt(editForm.cohort) : undefined,
           },
         })
       ).unwrap();
-      toast.success("Personnel details updated");
+      toast.success("Personnel record updated");
       setEditingId(null);
     } catch (err: any) {
       toast.error(err || "Failed to update record");
@@ -122,11 +129,11 @@ const AdminUsers = () => {
   };
 
   const handleChangeRole = async (id: string, newRole: UserRole) => {
-    if (!isMasterAdmin) return toast.error("Promotion requires Master Admin authorization");
+    if (!isMasterAdmin) return toast.error("Master Admin authorization required");
 
     try {
       await dispatch(updateAdminUser({ id, updates: { role: newRole } })).unwrap();
-      toast.success(`Authorization level updated to ${newRole.toUpperCase()}`);
+      toast.success(`Access level updated to ${newRole.toUpperCase()}`);
     } catch (err: any) {
       toast.error(err || "Failed to update authorization");
     }
@@ -148,8 +155,8 @@ const AdminUsers = () => {
               <UserCog size={24} className="md:w-7 md:h-7" />
             </div>
             <div>
-              <h1 className="font-serif font-bold text-lg md:text-2xl tracking-tight uppercase">JUDGES MANAGEMENT</h1>
-              <p className="text-[9px] md:text-[10px] text-white/70 uppercase tracking-widest font-medium italic">Secure Directory</p>
+              <h1 className="font-serif font-bold text-lg md:text-2xl tracking-tight uppercase">Personnel Management</h1>
+              <p className="text-[9px] md:text-[10px] text-white/70 uppercase tracking-widest font-medium italic">Internal Registry (PJ Identifiers)</p>
             </div>
           </div>
           <button onClick={() => dispatch(fetchUsers())} className="p-2 hover:bg-white/10 rounded-full transition-colors text-[#EFBF04]">
@@ -174,20 +181,32 @@ const AdminUsers = () => {
 
           <div className="px-6 py-4 border-b bg-slate-50 flex items-center gap-2">
             <UserPlus size={18} className="text-[#355E3B]" />
-            <h2 className="font-bold text-slate-700 text-sm uppercase tracking-wider">Personnel Onboarding</h2>
+            <h2 className="font-bold text-slate-700 text-sm uppercase tracking-wider">Onboard New Personnel</h2>
           </div>
 
           <div className="p-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 items-end">
             <div className="space-y-1.5">
               <label className="text-[10px] font-black text-slate-400 uppercase ml-1">Full Name</label>
-              <input type="text" value={newUserName} onChange={(e) => setNewUserName(e.target.value)} placeholder="e.g. Jane Doe" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#355E3B]/20" />
+              <input 
+                type="text" 
+                value={newUserName} 
+                onChange={(e) => setNewUserName(e.target.value)} 
+                placeholder="Full Name" 
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#355E3B]/20" 
+              />
             </div>
 
             <div className="space-y-1.5">
               <label className="text-[10px] font-black text-slate-400 uppercase ml-1">PJ Number</label>
               <div className="relative">
                 <Fingerprint size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input type="text" value={newUserPJ} onChange={(e) => setNewUserPJ(e.target.value)} placeholder="PJ-XXXX" className="w-full pl-9 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#355E3B]/20" />
+                <input 
+                  type="text" 
+                  value={newUserPJ} 
+                  onChange={(e) => setNewUserPJ(e.target.value)} 
+                  placeholder="PJ-XXXX" 
+                  className="w-full pl-9 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#355E3B]/20" 
+                />
               </div>
             </div>
 
@@ -195,21 +214,35 @@ const AdminUsers = () => {
               <label className="text-[10px] font-black text-slate-400 uppercase ml-1">Cohort</label>
               <div className="relative">
                 <GraduationCap size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input type="number" value={newUserCohort} onChange={(e) => setNewUserCohort(e.target.value)} placeholder="2024" className="w-full pl-9 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#355E3B]/20" />
+                <input 
+                  type="number" 
+                  value={newUserCohort} 
+                  onChange={(e) => setNewUserCohort(e.target.value)} 
+                  placeholder="Year" 
+                  className="w-full pl-9 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#355E3B]/20" 
+                />
               </div>
             </div>
 
             <div className="space-y-1.5">
               <label className="text-[10px] font-black text-slate-400 uppercase ml-1">Designation</label>
-              <select value={newUserRole} onChange={(e) => setNewUserRole(e.target.value as UserRole)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 outline-none">
+              <select 
+                value={newUserRole} 
+                onChange={(e) => setNewUserRole(e.target.value as UserRole)} 
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 outline-none"
+              >
                 <option value="guest">Guest</option>
                 <option value="judge">Judge</option>
                 <option value="admin">Admin</option>
               </select>
             </div>
 
-            <button onClick={handleCreateUser} disabled={loading} className="bg-[#355E3B] hover:bg-[#2a4b2f] text-white rounded-xl px-6 py-2.5 font-bold text-sm shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 h-[42px] disabled:opacity-50 w-full sm:col-span-2 md:col-span-1">
-              <UserPlus size={18} /> {loading ? "..." : "Onboard"}
+            <button 
+              onClick={handleCreateUser} 
+              disabled={loading} 
+              className="bg-[#355E3B] hover:bg-[#2a4b2f] text-white rounded-xl px-6 py-2.5 font-bold text-sm shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 h-[42px] disabled:opacity-50 w-full sm:col-span-2 md:col-span-1"
+            >
+              <UserPlus size={18} /> {loading ? "..." : "Register"}
             </button>
           </div>
         </section>
@@ -219,12 +252,18 @@ const AdminUsers = () => {
           <div className="px-6 py-5 border-b flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <Users size={20} className="text-[#355E3B]" />
-              <h2 className="font-bold text-slate-800 text-lg font-serif">JUDGES LIST</h2>
-              <span className="ml-2 px-2 py-0.5 bg-slate-100 text-slate-500 rounded text-[10px] font-bold uppercase">{users.length} Total</span>
+              <h2 className="font-bold text-slate-800 text-lg font-serif">REGISTRY DIRECTORY</h2>
+              <span className="ml-2 px-2 py-0.5 bg-slate-100 text-slate-500 rounded text-[10px] font-bold uppercase">{users.length} Records</span>
             </div>
             <div className="relative w-full lg:w-80">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-              <input type="text" placeholder="Search by name or PJ..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-full text-xs w-full outline-none" />
+              <input 
+                type="text" 
+                placeholder="Search Name or PJ Number..." 
+                value={searchTerm} 
+                onChange={(e) => setSearchTerm(e.target.value)} 
+                className="pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-full text-xs w-full outline-none" 
+              />
             </div>
           </div>
 
@@ -234,9 +273,9 @@ const AdminUsers = () => {
                 <tr className="bg-slate-50 border-b text-[10px] font-black text-slate-500 uppercase tracking-widest">
                   <th className="px-6 py-4">Personnel Information</th>
                   <th className="px-6 py-4">Cohort</th>
-                  <th className="px-6 py-4">Current Clearance</th>
-                  <th className="px-6 py-4">Authorization Control</th>
-                  <th className="px-6 py-4 text-right">Registry Actions</th>
+                  <th className="px-6 py-4">Status</th>
+                  <th className="px-6 py-4">Access Level</th>
+                  <th className="px-6 py-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -255,7 +294,7 @@ const AdminUsers = () => {
                               onChange={e => setEditForm({...editForm, name: e.target.value})} 
                             />
                             <input 
-                              className="block w-full text-[10px] border-b border-slate-300 outline-none bg-transparent uppercase"
+                              className="block w-full text-[10px] border-b border-slate-300 outline-none bg-transparent uppercase font-mono"
                               value={editForm.pj} 
                               onChange={e => setEditForm({...editForm, pj: e.target.value})} 
                             />
@@ -263,7 +302,7 @@ const AdminUsers = () => {
                         ) : (
                           <div className="truncate">
                             <p className="font-bold text-slate-900 text-sm truncate">{user.name}</p>
-                            <span className="text-[10px] text-slate-500 font-bold uppercase tracking-tight">PJ: {user.pj}</span>
+                            <span className="text-[10px] text-slate-500 font-bold uppercase tracking-tight font-mono">PJ: {user.pj}</span>
                           </div>
                         )}
                       </div>
@@ -277,7 +316,7 @@ const AdminUsers = () => {
                           onChange={e => setEditForm({...editForm, cohort: e.target.value})} 
                         />
                       ) : (
-                        user.cohort ? `C${user.cohort}` : "N/A"
+                        user.cohort ? `C${user.cohort}` : "—"
                       )}
                     </td>
                     <td className="px-6 py-5">

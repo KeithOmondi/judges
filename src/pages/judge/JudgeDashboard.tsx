@@ -15,6 +15,7 @@ import {
   Clock,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { fetchCeremonyInfo } from "../../store/slices/swearingPreferenceSlice";
 
 /* --- Institutional Theme Stat Card --- */
 const StatCard = ({
@@ -57,16 +58,21 @@ const JudgeDashboardPage = () => {
   const { notices, loading: noticesLoading } = useAppSelector((state) => state.notices);
   const { events, loading: eventsLoading } = useAppSelector((state) => state.events);
   const { groups, loading: chatLoading } = useAppSelector((state) => state.userChat);
+  const { program, loading: ceremonyLoading } = useAppSelector((state) => state.ceremony);
 
   /* -------------------- FETCH DATA -------------------- */
   useEffect(() => {
     if (notices.length === 0) dispatch(fetchNotices(undefined));
     if (events.length === 0) dispatch(fetchEvents({ filter: "ALL" }));
+    
+    // Always fetch ceremony info to check for updates/locks
+    dispatch(fetchCeremonyInfo());
+
     if (groups.length === 0) {
       dispatch(fetchUserGroups());
       dispatch(fetchUserMessages({}));
     }
-  }, [dispatch, notices.length, events.length, groups.length]);
+  }, [dispatch]); // Cleaned up dependency array for initial mount
 
   /* -------------------- NOTICE LOGIC -------------------- */
   const activeNotices = useMemo(() => {
@@ -133,9 +139,6 @@ const JudgeDashboardPage = () => {
             <h1 className="text-3xl md:text-4xl font-serif text-[#355E3B]">
               Welcome, <span className="capitalize">Judge {displayName}</span>
             </h1>
-            <p className="text-slate-500 text-[10px] font-black uppercase tracking-[0.2em]">
-              
-            </p>
           </div>
           <div className="text-left hidden md:block">
             <p className="text-[10px] font-bold text-slate-400 uppercase">Current Session</p>
@@ -178,12 +181,21 @@ const JudgeDashboardPage = () => {
             />
           </Link>
 
-          <Link to="/judge/documents">
+          {/* DYNAMIC PROGRAM CARD */}
+          <Link 
+            to={program?.isLocked ? "#" : "/judge/documents"}
+            className={program?.isLocked ? "cursor-not-allowed" : ""}
+          >
             <StatCard
               title="Program"
-              value="ACTIVE"
-              subtext="View All Documents >>>"
-              loading={false}
+              value={ceremonyLoading ? "..." : (program?.isLocked ? "LOCKED" : "ACTIVE")}
+              subtext={
+                program?.isLocked 
+                ? "Awaiting Scheduled Release" 
+                : `${program?.items?.length || 0} Scheduled Sessions`
+              }
+              loading={ceremonyLoading}
+              urgent={!program?.isLocked && program?.items?.length > 0}
             />
           </Link>
         </div>
@@ -204,7 +216,6 @@ const JudgeDashboardPage = () => {
 
             {displayEvent && startDate && endDate ? (
               <div className="flex flex-col md:flex-row gap-8 items-start mb-4">
-                {/* CALENDAR ICON BOX - Shows Start Date primarily, End Date secondary */}
                 <div className={`${isOngoing ? 'bg-red-900' : 'bg-[#355E3B]'} p-6 text-center min-w-[150px] w-full md:w-auto rounded-sm shadow-md`}>
                   <p className="text-[#C5A059] text-[11px] uppercase font-black tracking-widest mb-1">
                     {startDate.toLocaleString("en-us", { month: "short" }).toUpperCase()}
@@ -221,14 +232,11 @@ const JudgeDashboardPage = () => {
                   <p className="text-white/50 text-[10px] font-bold mt-2">{startDate.getFullYear()}</p>
                 </div>
 
-                {/* EVENT DETAILS */}
                 <div className="space-y-6 flex-1">
                   <div>
                     <h3 className="text-[#355E3B] text-2xl font-serif font-bold leading-tight mb-3">
                       {displayEvent.title}
                     </h3>
-                    
-                    {/* Explicit Date Range Row */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-y border-slate-50 py-4">
                       <div className="flex items-center gap-3">
                         <div className="p-2 bg-slate-50 rounded-full text-[#C5A059]">

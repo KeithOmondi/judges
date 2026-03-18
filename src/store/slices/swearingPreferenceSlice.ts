@@ -6,7 +6,7 @@ import {
 import { api } from "../../api/axios";
 
 /* =====================================================
-    UPDATED TYPES
+    TYPES
 ===================================================== */
 
 export interface Judge {
@@ -24,29 +24,31 @@ export interface Presentation {
   fileUrl: string;
   fileType: string;
   publicId: string;
+  resourceType: string; // Updated to match backend
   uploadedAt: string;
 }
 
 export interface ProgramItem {
   _id?: string;
-  time: string;
-  event: string;
-  location: string;
+  time?: string;
+  event?: string;
+  location?: string;
+  iconType?: string;
 }
 
-// New interface reflecting the updated Model
 export interface ProgramData {
   items: ProgramItem[];
   scheduledRelease: string | null;
   programFileUrl?: string;
   programFilePublicId?: string;
-  isLocked?: boolean; // UI helper from backend
+  programFileResourceType?: string; // Updated to match backend
+  isLocked?: boolean; 
 }
 
 interface CeremonyState {
   judges: Judge[];
   presentations: Presentation[];
-  program: ProgramData; // Now an object, not an array
+  program: ProgramData; 
   loading: boolean;
   error: string | null;
   success: boolean;
@@ -74,7 +76,7 @@ export const fetchCeremonyInfo = createAsyncThunk<
   { rejectValue: string }
 >("ceremony/fetchAll", async (_, thunkAPI) => {
   try {
-    const response = await api.get("/oath/court-info");
+    const response = await api.get(`/oath/court-info/`);
     return response.data;
   } catch (error: any) {
     return thunkAPI.rejectWithValue(
@@ -89,7 +91,7 @@ export const addJudgeBio = createAsyncThunk<
   { rejectValue: string }
 >("ceremony/addJudge", async (formData, thunkAPI) => {
   try {
-    const response = await api.post("/oath/court-info/bios", formData, {
+    const response = await api.post(`/oath/court-info/bios`, formData, {
       headers: { "Content-Type": "multipart/form-data" },
     });
     return response.data;
@@ -106,29 +108,25 @@ export const addPresentation = createAsyncThunk<
   { rejectValue: string }
 >("ceremony/addPresentation", async (formData, thunkAPI) => {
   try {
-    const response = await api.post(
-      "/oath/court-info/presentations",
-      formData,
-      {
-        headers: { "Content-Type": "multipart/form-data" },
-      },
-    );
+    const response = await api.post(`/oath/court-info/presentations`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
     return response.data;
   } catch (error: any) {
     return thunkAPI.rejectWithValue(
-      error.response?.data?.message || "Failed to upload resource",
+      error.response?.data?.message || "Failed to upload presentation",
     );
   }
 });
 
-// Updated to accept FormData for PDF + JSON items + Date
+// UPDATED: Now uses FormData to support file uploads for the program
 export const updateProgram = createAsyncThunk<
   any,
   FormData,
   { rejectValue: string }
 >("ceremony/updateProgram", async (formData, thunkAPI) => {
   try {
-    const response = await api.put("/oath/court-info/program", formData, {
+    const response = await api.put(`/oath/court-info/program`, formData, {
       headers: { "Content-Type": "multipart/form-data" },
     });
     return response.data;
@@ -139,16 +137,14 @@ export const updateProgram = createAsyncThunk<
   }
 });
 
+// UPDATED: URL simplified to match backend /:type/:id
 export const deleteCeremonyItem = createAsyncThunk<
   any,
-  { type: string; id: string; publicId: string },
+  { type: "judges" | "presentations"; id: string },
   { rejectValue: string }
->("ceremony/deleteItem", async ({ type, id, publicId }, thunkAPI) => {
+>("ceremony/deleteItem", async ({ type, id }, thunkAPI) => {
   try {
-    const cleanPublicId = publicId || "na";
-    const response = await api.delete(
-      `/oath/court-info/${type}/${id}/${cleanPublicId}`,
-    );
+    const response = await api.delete(`/oath/court-info/${type}/${id}`);
     return response.data;
   } catch (error: any) {
     return thunkAPI.rejectWithValue(
@@ -165,59 +161,48 @@ const ceremonySlice = createSlice({
   name: "ceremony",
   initialState,
   reducers: {
-    resetCeremonyStatus: (state: CeremonyState) => {
+    resetCeremonyStatus: (state) => {
       state.success = false;
       state.error = null;
     },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchCeremonyInfo.pending, (state: CeremonyState) => {
+      .addCase(fetchCeremonyInfo.pending, (state) => {
         state.loading = true;
       })
-      .addCase(
-        fetchCeremonyInfo.fulfilled,
-        (state: CeremonyState, action: PayloadAction<any>) => {
-          state.loading = false;
-          state.judges = action.payload.judges || [];
-          state.presentations = action.payload.presentations || [];
-          // Ensure program is an object
-          state.program = action.payload.program || initialState.program;
-        },
-      )
-      // Generic Success Handler
+      .addCase(fetchCeremonyInfo.fulfilled, (state, action: PayloadAction<any>) => {
+        state.loading = false;
+        state.judges = action.payload.judges || [];
+        state.presentations = action.payload.presentations || [];
+        state.program = action.payload.program || initialState.program;
+      })
       .addMatcher(
-        (action) =>
-          action.type.endsWith("/fulfilled") &&
-          action.type !== "ceremony/fetchAll/fulfilled",
-        (state: CeremonyState, action: PayloadAction<any>) => {
+        (action) => action.type.endsWith("/fulfilled") && action.type !== "ceremony/fetchAll/fulfilled",
+        (state, action: PayloadAction<any>) => {
           state.loading = false;
           state.success = true;
-          if (action.payload) {
-            state.judges = action.payload.judges ?? state.judges;
-            state.presentations = action.payload.presentations ?? state.presentations;
-            state.program = action.payload.program ?? state.program;
-          }
-        },
+          // Handle cases where data is nested in .data or directly in the payload
+          const data = action.payload.data || action.payload;
+          state.judges = data.judges ?? state.judges;
+          state.presentations = data.presentations ?? state.presentations;
+          state.program = data.program ?? state.program;
+        }
       )
-      // Generic Error Handler
       .addMatcher(
         (action) => action.type.endsWith("/rejected"),
-        (state: CeremonyState, action: PayloadAction<any>) => {
+        (state, action: PayloadAction<any>) => {
           state.loading = false;
-          state.error = action.payload;
-        },
+          state.error = action.payload || "An unexpected error occurred";
+        }
       )
-      // Generic Pending Handler
       .addMatcher(
-        (action) =>
-          action.type.endsWith("/pending") &&
-          action.type !== "ceremony/fetchAll/pending",
-        (state: CeremonyState) => {
+        (action) => action.type.endsWith("/pending") && action.type !== "ceremony/fetchAll/pending",
+        (state) => {
           state.loading = true;
           state.error = null;
           state.success = false;
-        },
+        }
       );
   },
 });

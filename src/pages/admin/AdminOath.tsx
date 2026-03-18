@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { 
   Trash2, 
@@ -7,22 +7,24 @@ import {
   FilePlus, 
   Loader2,
   CheckCircle2,
-  ListOrdered,
   ChevronDown,
-  FileText,
-  Clock
+  Clock,
+  Calendar,
+  AlertCircle,
+  FileText
 } from "lucide-react";
 import { 
   addJudgeBio, 
   addPresentation, 
   updateProgram,
   deleteCeremonyItem,
+  resetCeremonyStatus
 } from "../../store/slices/swearingPreferenceSlice";
 import type { AppDispatch, RootState } from "../../store/store";
 
 const AdminCeremony = () => {
   const dispatch = useDispatch<AppDispatch>();
-  const { presentations, program, loading, success } = useSelector(
+  const { presentations, program, loading, success, error } = useSelector(
     (state: RootState) => state.ceremony
   );
 
@@ -38,50 +40,64 @@ const AdminCeremony = () => {
   const [presFile, setPresFile] = useState<File | null>(null);
 
   // Program States
-  const [programEntry, setProgramEntry] = useState({ time: "", event: "", location: "" });
-  const [programFile, setProgramFile] = useState<File | null>(null);
   const [releaseDateTime, setReleaseDateTime] = useState("");
+  const [programFile, setProgramFile] = useState<File | null>(null);
+
+  // Handle Success/Error Notification Reset
+  useEffect(() => {
+    if (success || error) {
+      const timer = setTimeout(() => dispatch(resetCeremonyStatus()), 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [success, error, dispatch]);
 
   // --- HANDLERS ---
 
   const handleJudgeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!judgeFile) return alert("Please select an image");
+    
     const formData = new FormData();
     formData.append("name", judgeForm.name);
     formData.append("title", judgeForm.title);
     formData.append("description", judgeForm.description);
-    formData.append("image", judgeFile);
+    formData.append("image", judgeFile); 
+    
     dispatch(addJudgeBio(formData));
+    setJudgeForm({ name: "", title: "", description: "" });
+    setJudgeFile(null);
   };
 
   const handlePresentationSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!presFile) return alert("Please select a file");
+    
     const formData = new FormData();
     formData.append("title", presTitle);
-    formData.append("file", presFile);
+    formData.append("file", presFile); 
+    
     dispatch(addPresentation(formData));
+    setPresTitle("");
+    setPresFile(null);
   };
 
   const handleProgramSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
     const formData = new FormData();
-    // Wrap current items plus new entry into an array
-    const updatedItems = [...program.items, programEntry];
+    // Use 'scheduledFor' to match the backend controller variable
+    if (releaseDateTime) formData.append("scheduledFor", releaseDateTime);
     
-    formData.append("items", JSON.stringify(updatedItems));
-    formData.append("scheduledFor", releaseDateTime);
+    // Use the existing items from state (stringified for Multer/JSON.parse)
+    formData.append("items", JSON.stringify(program.items || []));
     
+    // Optional file upload for the program PDF
     if (programFile) {
       formData.append("file", programFile);
     }
     
     dispatch(updateProgram(formData));
-    
-    // Reset entry fields but keep the schedule if the admin wants to add more items
-    setProgramEntry({ time: "", event: "", location: "" });
+    setReleaseDateTime("");
     setProgramFile(null);
   };
 
@@ -91,14 +107,24 @@ const AdminCeremony = () => {
       {/* HEADER */}
       <div className="flex justify-between items-end border-b border-slate-200 pb-6">
         <div>
-          <h1 className="text-3xl font-serif font-bold text-[#1a1a1a]">DOCUMENTS</h1>
-          <p className="text-slate-500 text-xs font-bold uppercase tracking-widest mt-1"></p>
+          <h1 className="text-3xl font-serif font-bold text-[#1a1a1a]">ADMINISTRATION</h1>
+          <p className="text-slate-500 text-[10px] font-black uppercase tracking-[0.2em] mt-1">
+            Ceremony Materials & Schedule
+          </p>
         </div>
-        {success && (
-          <div className="flex items-center gap-2 text-emerald-600 bg-emerald-50 px-4 py-2 rounded-full text-[10px] font-black uppercase">
-            <CheckCircle2 size={14} /> Update Successful
-          </div>
-        )}
+        
+        <div className="flex flex-col items-end gap-2">
+          {success && (
+            <div className="flex items-center gap-2 text-emerald-600 bg-emerald-50 px-4 py-2 rounded-full text-[10px] font-black uppercase animate-in fade-in slide-in-from-top-2">
+              <CheckCircle2 size={14} /> Update Successful
+            </div>
+          )}
+          {error && (
+            <div className="flex items-center gap-2 text-red-600 bg-red-50 px-4 py-2 rounded-full text-[10px] font-black uppercase">
+              <AlertCircle size={14} /> {error}
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
@@ -133,7 +159,12 @@ const AdminCeremony = () => {
               <Upload className="text-slate-400 group-hover:text-[#355E3B]" size={20} />
               <div className="flex flex-col">
                 <span className="text-[10px] font-bold text-slate-400 uppercase">Profile Image</span>
-                <input type="file" accept="image/*" onChange={(e) => setJudgeFile(e.target.files?.[0] || null)} className="text-xs mt-1" />
+                <input 
+                  type="file" 
+                  accept="image/*" 
+                  onChange={(e) => setJudgeFile(e.target.files?.[0] || null)} 
+                  className="text-xs mt-1" 
+                />
               </div>
             </div>
             <button disabled={loading} className="w-full py-4 bg-[#355E3B] text-white rounded-2xl font-bold uppercase text-[10px] tracking-widest hover:bg-[#2a4a2f] transition-all flex justify-center items-center gap-2">
@@ -175,78 +206,105 @@ const AdminCeremony = () => {
                     <input type="file" accept=".pdf,.doc,.docx,video/*" onChange={(e) => setPresFile(e.target.files?.[0] || null)} className="text-xs mt-1" />
                   </div>
                 </div>
-                <button disabled={loading} className="w-full py-4 bg-[#C5A059] text-white rounded-2xl font-bold uppercase text-[10px] tracking-widest hover:bg-[#a8894c] transition-all">
-                  {loading ? "Uploading..." : "Upload Resource"}
+                <button disabled={loading} className="w-full py-4 bg-[#C5A059] text-white rounded-2xl font-bold uppercase text-[10px] tracking-widest hover:bg-[#a8894c] transition-all flex justify-center items-center gap-2">
+                  {loading ? <Loader2 className="animate-spin" size={16} /> : "Upload Resource"}
                 </button>
               </form>
             ) : (
-              <form onSubmit={handleProgramSubmit} className="space-y-4 animate-in fade-in duration-500">
-                <div className="flex items-center gap-3 mb-4 text-[#C5A059]">
-                  <ListOrdered size={20} />
-                  <h2 className="font-bold uppercase tracking-tighter text-sm">Schedule & Update Program</h2>
+              <form onSubmit={handleProgramSubmit} className="space-y-6 animate-in fade-in duration-500">
+                <div className="flex items-center gap-3 mb-2 text-[#C5A059]">
+                  <Calendar size={20} />
+                  <h2 className="font-bold uppercase tracking-tighter text-sm">Program Update</h2>
                 </div>
                 
-                {/* Release Schedule Input */}
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                  <div className="flex items-center gap-2 mb-2">
+                {/* Release Time */}
+                <div className="bg-slate-50 p-6 rounded-2xl border border-slate-100">
+                  <div className="flex items-center gap-2 mb-3">
                     <Clock size={14} className="text-[#C5A059]" />
                     <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest block">
-                      Scheduled Release
+                      Scheduled Release Time
                     </label>
                   </div>
                   <input 
                     type="datetime-local" 
-                    required
                     className="w-full p-3 bg-white rounded-xl border border-slate-200 text-xs font-bold outline-none focus:ring-2 focus:ring-[#C5A059]"
                     value={releaseDateTime}
                     onChange={(e) => setReleaseDateTime(e.target.value)}
                   />
                 </div>
 
-                {/* File Upload for Program */}
-                <div className="flex items-center gap-4 p-4 border-2 border-dashed border-[#C5A059]/30 rounded-2xl bg-[#C5A059]/5">
-                  <FileText className="text-[#C5A059]" size={20} />
+                {/* Program File Upload (NEW) */}
+                <div className="flex items-center gap-4 p-4 border-2 border-dashed border-slate-200 rounded-2xl group hover:border-slate-900 transition-colors">
+                  <FileText className="text-slate-400 group-hover:text-slate-900" size={20} />
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-[#C5A059] uppercase tracking-tighter">Official Program PDF (Optional)</span>
-                    <input type="file" accept=".pdf" onChange={(e) => setProgramFile(e.target.files?.[0] || null)} className="text-xs mt-1" />
+                    <span className="text-[10px] font-bold text-slate-400 uppercase">Official Program (PDF/DOCX)</span>
+                    <input 
+                      type="file" 
+                      accept=".pdf,.doc,.docx" 
+                      onChange={(e) => setProgramFile(e.target.files?.[0] || null)} 
+                      className="text-xs mt-1" 
+                    />
                   </div>
                 </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <input type="text" placeholder="Time" required className="w-full p-4 bg-slate-50 rounded-2xl text-sm" value={programEntry.time} onChange={(e) => setProgramEntry({...programEntry, time: e.target.value})} />
-                  <input type="text" placeholder="Location" required className="w-full p-4 bg-slate-50 rounded-2xl text-sm" value={programEntry.location} onChange={(e) => setProgramEntry({...programEntry, location: e.target.value})} />
-                </div>
-                <input type="text" placeholder="Event Description" required className="w-full p-4 bg-slate-50 rounded-2xl text-sm" value={programEntry.event} onChange={(e) => setProgramEntry({...programEntry, event: e.target.value})} />
                 
-                <button disabled={loading} className="w-full py-4 bg-[#C5A059] text-white rounded-2xl font-bold uppercase text-[10px] tracking-widest hover:bg-[#a8894c] transition-all">
-                  {loading ? "Processing..." : "Save Scheduled Program"}
+                <button disabled={loading} className="w-full py-4 bg-slate-900 text-white rounded-2xl font-bold uppercase text-[10px] tracking-widest hover:bg-black transition-all flex justify-center items-center gap-2">
+                  {loading ? <Loader2 className="animate-spin" size={16} /> : "Update Program"}
                 </button>
               </form>
             )}
           </div>
 
+          {/* RESOURCE MANAGEMENT LIST */}
           <div className="bg-slate-900 text-white p-8 rounded-[2.5rem] shadow-xl">
-            <h3 className="text-xs font-black uppercase tracking-[0.3em] mb-6 text-slate-400">Current Materials</h3>
+            <h3 className="text-xs font-black uppercase tracking-[0.3em] mb-6 text-slate-400">Manage Resources</h3>
             <div className="space-y-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
               {uploadType === "PRESENTATION" ? (
-                presentations.map(p => (
-                  <div key={p._id} className="flex items-center justify-between bg-white/5 p-4 rounded-2xl border border-white/10 group">
-                    <p className="text-[11px] font-bold truncate pr-4">{p.title}</p>
-                    <button onClick={() => dispatch(deleteCeremonyItem({ type: "presentations", id: p._id, publicId: p.publicId }))} className="p-2 text-slate-500 hover:text-red-400">
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                ))
-              ) : (
-                // Mapping from program.items since program is now an object
-                program.items.map((item, idx) => (
-                  <div key={idx} className="flex items-center justify-between bg-white/5 p-4 rounded-2xl border border-white/10">
-                    <div>
-                      <p className="text-[11px] font-bold">{item.time} - {item.event}</p>
-                      <p className="text-[8px] text-slate-500 uppercase">{item.location}</p>
+                presentations.length > 0 ? (
+                  presentations.map(p => (
+                    <div key={p._id} className="flex items-center justify-between bg-white/5 p-4 rounded-2xl border border-white/10 group">
+                      <div className="flex flex-col">
+                        <p className="text-[11px] font-bold truncate pr-4">{p.title}</p>
+                        <span className="text-[8px] uppercase text-slate-500">{p.fileType}</span>
+                      </div>
+                      <button 
+                        // UPDATED: Simplified delete call
+                        onClick={() => dispatch(deleteCeremonyItem({ type: "presentations", id: p._id }))} 
+                        className="p-2 text-slate-500 hover:text-red-400 transition-colors"
+                      >
+                        <Trash2 size={16} />
+                      </button>
                     </div>
+                  ))
+                ) : (
+                  <p className="text-[10px] text-slate-500 italic">No presentations uploaded.</p>
+                )
+              ) : (
+                <div className="space-y-4">
+                  <div className="bg-white/5 p-4 rounded-2xl border border-white/10">
+                    <p className="text-[10px] font-black uppercase text-[#C5A059] tracking-widest mb-1">Active Schedule</p>
+                    <p className="text-[12px] font-serif">
+                      {program?.scheduledRelease 
+                        ? new Date(program.scheduledRelease).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+                        : "No release time set"}
+                    </p>
                   </div>
-                ))
+                  {program?.programFileUrl && (
+                    <div className="flex items-center justify-between bg-white/5 p-4 rounded-2xl border border-white/10">
+                      <div className="flex items-center gap-3">
+                        <FileText size={16} className="text-emerald-400" />
+                        <span className="text-[10px] font-bold">Official Program PDF Attached</span>
+                      </div>
+                      <a 
+                        href={program.programFileUrl} 
+                        target="_blank" 
+                        rel="noreferrer"
+                        className="text-[10px] underline text-slate-400 hover:text-white"
+                      >
+                        View
+                      </a>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           </div>
