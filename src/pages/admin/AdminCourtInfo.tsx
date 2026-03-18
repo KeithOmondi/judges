@@ -100,7 +100,6 @@ const AdminCourtInfo = () => {
       direction === "up" ? currentIndex - 1 : currentIndex + 1;
     const targetDivision = divisions[targetIndex];
 
-    // Pass the swapWith ID as a plain object (our Thunk handles both FormData and objects)
     dispatch(
       updateDivision({
         id,
@@ -195,8 +194,8 @@ const AdminCourtInfo = () => {
                     MESSAGE / SHORT BIOGRAPHY
                   </label>
                   <textarea
-                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#355E3B] min-h-[100px] transition-all"
-                    placeholder="Enter the official message here..."
+                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#355E3B] min-h-[150px] resize-y transition-all"
+                    placeholder="Enter the official message here... (Use Enter for paragraphs)"
                     value={newDivBody}
                     onChange={(e) => setNewDivBody(e.target.value)}
                   />
@@ -342,7 +341,7 @@ const AdminCourtInfo = () => {
                       {d.content?.map((item, idx) => (
                         <div key={idx} className="space-y-2">
                           {item.body && (
-                            <p className="text-sm text-slate-500 leading-relaxed italic border-l-2 border-slate-100 pl-4">
+                            <p className="text-sm text-slate-500 leading-relaxed italic border-l-2 border-slate-100 pl-4 whitespace-pre-line">
                               "{item.body}"
                             </p>
                           )}
@@ -393,8 +392,8 @@ const AdminCourtInfo = () => {
                     }
                   />
                   <textarea
-                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm min-h-[80px] outline-none focus:border-[#355E3B]"
-                    placeholder="Answer"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm min-h-[150px] resize-y outline-none focus:border-[#355E3B]"
+                    placeholder="Answer... (Use Enter for paragraphs)"
                     value={faqForm.answer}
                     onChange={(e) =>
                       setFaqForm({ ...faqForm, answer: e.target.value })
@@ -430,7 +429,9 @@ const AdminCourtInfo = () => {
                       <h4 className="text-sm font-bold text-slate-800">
                         {f.question}
                       </h4>
-                      <p className="text-xs text-slate-500 mt-1">{f.answer}</p>
+                      <p className="text-xs text-slate-500 mt-2 whitespace-pre-line leading-relaxed">
+                        {f.answer}
+                      </p>
                     </div>
                     <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button

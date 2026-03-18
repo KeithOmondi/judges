@@ -1,20 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { BrowserRouter } from "react-router-dom";
 import { Provider, useDispatch, useSelector } from "react-redux";
 import { Toaster } from "react-hot-toast";
-import { Loader2 } from "lucide-react";
 
 import AppRoutes from "./routes/AppRoutes";
 import { store, type AppDispatch, type RootState } from "./store/store";
 import { refreshUser } from "./store/slices/adminAuthSlice";
 import { disconnectSocket, initSocket } from "./services/socket";
-
-// ✅ PWA
-import { usePWAInstall } from "./hooks/usePWAInstall";
-import InstallModal from "./hooks/InstallModal";
+import { Loader2 } from "lucide-react";
 
 /* =====================================================
-   APP CONTENT
+    APP CONTENT
 ===================================================== */
 
 const AppContent = () => {
@@ -24,10 +20,6 @@ const AppContent = () => {
   const authChecked = useRef(false);
 
   const { user, isInitialized } = useSelector((state: RootState) => state.auth);
-
-  // ✅ PWA STATE
-  const { isInstallable, installApp, isIOS } = usePWAInstall();
-  const [showModal, setShowModal] = useState(false);
 
   /* =====================================================
       AUTH SESSION RESTORE
@@ -56,22 +48,6 @@ const AppContent = () => {
   }, [user]);
 
   /* =====================================================
-      PWA INSTALL MODAL (SMART TRIGGER)
-  ===================================================== */
-  useEffect(() => {
-    // Prevent showing multiple times
-    const alreadyShown = localStorage.getItem("pwaPromptShown");
-    if (alreadyShown) return;
-
-    const timer = setTimeout(() => {
-      setShowModal(true);
-      localStorage.setItem("pwaPromptShown", "true");
-    }, 3000);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  /* =====================================================
       LOADING STATE
   ===================================================== */
   if (!isInitialized) {
@@ -88,20 +64,12 @@ const AppContent = () => {
   return (
     <>
       <AppRoutes />
-
-      {/* ✅ PWA INSTALL MODAL */}
-      <InstallModal
-        isOpen={showModal && (isInstallable || isIOS)}
-        onInstall={installApp}
-        onClose={() => setShowModal(false)}
-        isIOS={isIOS}
-      />
     </>
   );
 };
 
 /* =====================================================
-   ROOT APP
+    ROOT APP
 ===================================================== */
 
 const App = () => {

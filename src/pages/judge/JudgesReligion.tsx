@@ -85,7 +85,7 @@ const BioModal: React.FC<{
           </div>
         </div>
 
-        <div className="flex-1 p-8 md:p-12 overflow-y-auto bg-[#FDFDFD]">
+        <div className="flex-1 p-8 md:p-12 overflow-y-auto bg-[#FDFDFD] custom-scrollbar">
           <div className="max-w-xl mx-auto space-y-6">
             <div className="flex items-center gap-4 opacity-40">
               <div className="h-px flex-1 bg-slate-300" />
@@ -93,6 +93,8 @@ const BioModal: React.FC<{
               <div className="h-px flex-1 bg-slate-300" />
             </div>
             <h2 className="text-[#1a1a1a] text-4xl font-serif italic leading-tight">Professional Biography</h2>
+            
+            {/* UPDATED: Added whitespace-pre-line and leading-relaxed for proper paragraph spacing */}
             <div className="text-slate-600 leading-relaxed text-base font-serif whitespace-pre-line border-l-2 border-[#C5A059]/30 pl-6 italic">
               {data.description || "Detailed judicial profile is currently being updated."}
             </div>
@@ -131,7 +133,7 @@ const JudgesReligion = () => {
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] max-w-7xl mx-auto bg-white border border-slate-200 rounded-[2.5rem] overflow-hidden shadow-sm">
       
-      {/* 1. HEADER SECTION (Static) */}
+      {/* 1. HEADER SECTION */}
       <header className="p-6 md:p-8 border-b border-slate-100 shrink-0 bg-white">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
