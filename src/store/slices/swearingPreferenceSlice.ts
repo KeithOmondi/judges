@@ -13,7 +13,7 @@ export interface Judge {
   _id: string;
   name: string;
   title: string;
-  description: string;
+  bio: string; // Updated from 'description' to match common Bio naming
   imageUrl: string;
   imagePublicId: string;
 }
@@ -24,7 +24,7 @@ export interface Presentation {
   fileUrl: string;
   fileType: string;
   publicId: string;
-  resourceType: string; // Updated to match backend
+  resourceType: string;
   uploadedAt: string;
 }
 
@@ -41,14 +41,14 @@ export interface ProgramData {
   scheduledRelease: string | null;
   programFileUrl?: string;
   programFilePublicId?: string;
-  programFileResourceType?: string; // Updated to match backend
-  isLocked?: boolean; 
+  programFileResourceType?: string;
+  isLocked?: boolean;
 }
 
 interface CeremonyState {
   judges: Judge[];
   presentations: Presentation[];
-  program: ProgramData; 
+  program: ProgramData;
   loading: boolean;
   error: string | null;
   success: boolean;
@@ -102,6 +102,24 @@ export const addJudgeBio = createAsyncThunk<
   }
 });
 
+// NEW: Update Judge Bio (Handles Text and/or Image)
+export const updateJudgeBio = createAsyncThunk<
+  any,
+  { judgeId: string; formData: FormData },
+  { rejectValue: string }
+>("ceremony/updateJudge", async ({ judgeId, formData }, thunkAPI) => {
+  try {
+    const response = await api.patch(`/oath/court-info/bios/${judgeId}`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return response.data;
+  } catch (error: any) {
+    return thunkAPI.rejectWithValue(
+      error.response?.data?.message || "Failed to update judge profile",
+    );
+  }
+});
+
 export const addPresentation = createAsyncThunk<
   any,
   FormData,
@@ -119,7 +137,6 @@ export const addPresentation = createAsyncThunk<
   }
 });
 
-// UPDATED: Now uses FormData to support file uploads for the program
 export const updateProgram = createAsyncThunk<
   any,
   FormData,
@@ -137,7 +154,6 @@ export const updateProgram = createAsyncThunk<
   }
 });
 
-// UPDATED: URL simplified to match backend /:type/:id
 export const deleteCeremonyItem = createAsyncThunk<
   any,
   { type: "judges" | "presentations"; id: string },
@@ -177,16 +193,17 @@ const ceremonySlice = createSlice({
         state.presentations = action.payload.presentations || [];
         state.program = action.payload.program || initialState.program;
       })
+      // The Matchers below handle addJudge, updateJudge, updateProgram, and deleteItem
       .addMatcher(
         (action) => action.type.endsWith("/fulfilled") && action.type !== "ceremony/fetchAll/fulfilled",
         (state, action: PayloadAction<any>) => {
           state.loading = false;
           state.success = true;
-          // Handle cases where data is nested in .data or directly in the payload
+          // Sync state with the updated document returned from backend
           const data = action.payload.data || action.payload;
-          state.judges = data.judges ?? state.judges;
-          state.presentations = data.presentations ?? state.presentations;
-          state.program = data.program ?? state.program;
+          if (data.judges) state.judges = data.judges;
+          if (data.presentations) state.presentations = data.presentations;
+          if (data.program) state.program = data.program;
         }
       )
       .addMatcher(

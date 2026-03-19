@@ -4,6 +4,7 @@ import { fetchNotices } from "../../store/slices/noticeSlice";
 import { fetchEvents } from "../../store/slices/eventSlice";
 import { fetchUserGroups, fetchUserMessages } from "../../store/slices/userChatSlice";
 import { type INotice } from "../../store/slices/noticeSlice";
+import { fetchCeremonyInfo } from "../../store/slices/swearingPreferenceSlice";
 
 import {
   FileText,
@@ -13,9 +14,9 @@ import {
   Activity,
   ArrowRight,
   Clock,
+  Lock
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { fetchCeremonyInfo } from "../../store/slices/swearingPreferenceSlice";
 
 /* --- Institutional Theme Stat Card --- */
 const StatCard = ({
@@ -24,27 +25,30 @@ const StatCard = ({
   subtext,
   loading,
   urgent = false,
+  locked = false,
 }: {
   title: string;
   value: string | number;
   subtext: string;
   loading?: boolean;
   urgent?: boolean;
+  locked?: boolean;
 }) => (
-  <div className={`bg-white border-l-4 ${urgent ? 'border-l-[#C5A059]' : 'border-l-[#355E3B]'} border border-slate-200 p-6 rounded-sm relative overflow-hidden group transition-all duration-300 shadow-sm hover:shadow-md`}>
-    <p className="text-slate-500 text-[10px] uppercase font-bold tracking-[0.15em] mb-4">
+  <div className={`bg-white border-l-4 ${locked ? 'border-l-slate-300' : urgent ? 'border-l-[#C5A059]' : 'border-l-[#355E3B]'} border border-slate-200 p-6 rounded-sm relative overflow-hidden group transition-all duration-300 shadow-sm hover:shadow-md`}>
+    <p className="text-slate-500 text-[10px] uppercase font-bold tracking-[0.15em] mb-4 flex justify-between items-center">
       {title}
+      {locked && <Lock size={10} className="text-slate-400" />}
     </p>
     <div className="flex items-baseline gap-2">
       {loading ? (
         <Loader2 className="animate-spin text-[#355E3B]" size={24} />
       ) : (
-        <h3 className={`text-[#355E3B] text-5xl font-serif transition-colors duration-300 ${urgent && value !== 0 ? 'text-[#C5A059]' : ''}`}>
+        <h3 className={`text-[#355E3B] text-5xl font-serif transition-colors duration-300 ${locked ? 'text-slate-300' : urgent && value !== 0 ? 'text-[#C5A059]' : ''}`}>
           {value}
         </h3>
       )}
     </div>
-    <p className={`text-[11px] mt-2 font-bold uppercase tracking-tight truncate transition-colors ${urgent && !loading ? 'text-[#C5A059]' : 'text-slate-400'}`}>
+    <p className={`text-[11px] mt-2 font-bold uppercase tracking-tight truncate transition-colors ${locked ? 'text-slate-300' : urgent && !loading ? 'text-[#C5A059]' : 'text-slate-400'}`}>
       {subtext}
     </p>
   </div>
@@ -60,21 +64,29 @@ const JudgeDashboardPage = () => {
   const { groups, loading: chatLoading } = useAppSelector((state) => state.userChat);
   const { program, loading: ceremonyLoading } = useAppSelector((state) => state.ceremony);
 
-  /* -------------------- FETCH DATA -------------------- */
+  /* -------------------- DATA FETCHING & SILENT REFRESH -------------------- */
   useEffect(() => {
+    // Initial Fetch
     if (notices.length === 0) dispatch(fetchNotices(undefined));
     if (events.length === 0) dispatch(fetchEvents({ filter: "ALL" }));
-    
-    // Always fetch ceremony info to check for updates/locks
-    dispatch(fetchCeremonyInfo());
-
     if (groups.length === 0) {
       dispatch(fetchUserGroups());
       dispatch(fetchUserMessages({}));
     }
-  }, [dispatch]); // Cleaned up dependency array for initial mount
+    
+    // Initial Ceremony Fetch
+    dispatch(fetchCeremonyInfo());
 
-  /* -------------------- NOTICE LOGIC -------------------- */
+    // SILENT REFRESH LOGIC:
+    // Check for ceremony updates every 60 seconds (especially useful for countdowns/locks)
+    const refreshInterval = setInterval(() => {
+      dispatch(fetchCeremonyInfo());
+    }, 60000); 
+
+    return () => clearInterval(refreshInterval);
+  }, [dispatch, notices.length, events.length, groups.length]);
+
+  /* -------------------- LOGIC MEMOS -------------------- */
   const activeNotices = useMemo(() => {
     const now = new Date();
     return notices.filter((notice: INotice) => {
@@ -97,13 +109,11 @@ const JudgeDashboardPage = () => {
       .slice(0, 5);
   }, [activeNotices]);
 
-  /* -------------------- MESSAGE LOGIC -------------------- */
   const messageStats = useMemo(() => {
     const unread = groups.reduce((acc, group) => acc + (group.unreadCount || 0), 0);
     return { unread, totalChannels: groups.length };
   }, [groups]);
 
-  /* -------------------- EVENT LOGIC -------------------- */
   const displayEvent = useMemo(() => {
     if (!events || events.length === 0) return null;
     const ongoing = events.find(e => e.status === "ONGOING");
@@ -120,7 +130,6 @@ const JudgeDashboardPage = () => {
   const isOngoing = displayEvent?.status === "ONGOING";
   const displayName = user?.name || "Justice";
 
-  // Date Formatting for the Event Box
   const startDate = displayEvent ? new Date(displayEvent.startDate) : null;
   const endDate = displayEvent ? new Date(displayEvent.endDate) : null;
   const isMultiDay = startDate && endDate && startDate.toDateString() !== endDate.toDateString();
@@ -181,21 +190,23 @@ const JudgeDashboardPage = () => {
             />
           </Link>
 
-          {/* DYNAMIC PROGRAM CARD */}
+          {/* DYNAMIC PROGRAM CARD WITH LOCK STATE */}
           <Link 
             to={program?.isLocked ? "#" : "/judge/documents"}
             className={program?.isLocked ? "cursor-not-allowed" : ""}
+            onClick={(e) => program?.isLocked && e.preventDefault()}
           >
             <StatCard
               title="Program"
-              value={ceremonyLoading ? "..." : (program?.isLocked ? "LOCKED" : "ACTIVE")}
+              value={program?.isLocked ? "LOCKED" : "ACTIVE"}
               subtext={
                 program?.isLocked 
-                ? "Awaiting Scheduled Release" 
+                ? "Awaiting Release Time" 
                 : `${program?.items?.length || 0} Scheduled Sessions`
               }
-              loading={ceremonyLoading}
+              loading={ceremonyLoading && !program}
               urgent={!program?.isLocked && program?.items?.length > 0}
+              locked={program?.isLocked}
             />
           </Link>
         </div>
