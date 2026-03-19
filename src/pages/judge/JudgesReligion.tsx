@@ -12,15 +12,21 @@ import {
   FileText,
   Lock,
 } from "lucide-react";
-// Updated import to match your slice file
 import type { AppDispatch, RootState } from "../../store/store";
-import { fetchCeremonyInfo, type Judge } from "../../store/slices/swearingPreferenceSlice";
+import {
+  fetchCeremonyInfo,
+  type Judge,
+} from "../../store/slices/swearingPreferenceSlice";
 
 /* =====================================================
     COUNTDOWN TIMER COMPONENT
 ===================================================== */
 const CountdownTimer: React.FC<{ targetDate: string }> = ({ targetDate }) => {
-  const [timeLeft, setTimeLeft] = useState<{ h: number; m: number; s: number } | null>(null);
+  const [timeLeft, setTimeLeft] = useState<{
+    h: number;
+    m: number;
+    s: number;
+  } | null>(null);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -40,7 +46,12 @@ const CountdownTimer: React.FC<{ targetDate: string }> = ({ targetDate }) => {
     return () => clearInterval(timer);
   }, [targetDate]);
 
-  if (!timeLeft) return null;
+  if (!timeLeft)
+    return (
+      <p className="text-[#C5A059] text-[10px] font-black uppercase mt-4 animate-pulse">
+        Refreshing Official Schedule...
+      </p>
+    );
 
   return (
     <div className="flex gap-3 mt-6 justify-center">
@@ -92,7 +103,9 @@ const BioModal: React.FC<{
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#355E3B] via-transparent to-transparent" />
           <div className="absolute bottom-0 left-0 w-full p-6 text-white">
-            <h3 className="font-serif font-bold text-lg leading-tight">{data.name}</h3>
+            <h3 className="font-serif font-bold text-lg leading-tight">
+              {data.name}
+            </h3>
             <p className="text-[#C5A059] font-black text-[9px] uppercase tracking-widest mt-1">
               {data.title}
             </p>
@@ -112,9 +125,10 @@ const BioModal: React.FC<{
               Professional Biography
             </h2>
 
-            {/* FIXED: Using 'data.bio' to match your slice interface */}
+            {/* UPDATED: Changed .bio to .description to match Schema */}
             <div className="text-slate-600 leading-relaxed text-base font-serif whitespace-pre-line border-l-2 border-[#C5A059]/30 pl-6 italic">
-              {data.bio || "Detailed judicial profile is currently being updated."}
+              {data.description ||
+                "Detailed judicial profile is currently being updated."}
             </div>
           </div>
         </div>
@@ -128,10 +142,8 @@ const BioModal: React.FC<{
 ===================================================== */
 const JudgesReligion = () => {
   const dispatch = useDispatch<AppDispatch>();
-  
-  // Adjusted selector to match 'ceremony' slice name
   const { judges, presentations, program, loading } = useSelector(
-    (state: RootState) => state.ceremony
+    (state: RootState) => state.ceremony,
   );
 
   const [activeTab, setActiveTab] = useState("BIO");
@@ -144,7 +156,11 @@ const JudgesReligion = () => {
   const tabs = [
     { id: "PROGRAM", label: "Program", icon: <Calendar size={14} /> },
     { id: "BIO", label: "Bio", icon: <User size={14} /> },
-    { id: "PRESENTATION", label: "Presentations", icon: <PresentationIcon size={14} /> },
+    {
+      id: "PRESENTATION",
+      label: "Presentations",
+      icon: <PresentationIcon size={14} />,
+    },
   ];
 
   if (loading && judges.length === 0) {
@@ -157,7 +173,6 @@ const JudgesReligion = () => {
 
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] max-w-7xl mx-auto bg-white border border-slate-200 rounded-[2.5rem] overflow-hidden shadow-sm">
-      {/* 1. HEADER SECTION */}
       <header className="p-6 md:p-8 border-b border-slate-100 shrink-0 bg-white">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
@@ -172,7 +187,6 @@ const JudgesReligion = () => {
             </div>
           </div>
 
-          {/* TAB SWITCHER */}
           <div className="flex bg-slate-100 p-1 rounded-xl w-fit">
             {tabs.map((tab) => (
               <button
@@ -191,9 +205,7 @@ const JudgesReligion = () => {
         </div>
       </header>
 
-      {/* 2. SCROLLABLE CONTENT AREA */}
       <main className="flex-1 overflow-y-auto p-6 md:p-10 bg-[#F8FAFC]/50 custom-scrollbar">
-        {/* BIO TAB */}
         {activeTab === "BIO" && (
           <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -204,7 +216,11 @@ const JudgesReligion = () => {
                   className="group cursor-pointer bg-white border border-slate-200 p-5 rounded-3xl flex items-center gap-5 shadow-sm hover:shadow-md transition-all duration-300 border-b-4 hover:border-b-[#C5A059]"
                 >
                   <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-slate-50 shadow-inner group-hover:scale-105 transition-transform shrink-0">
-                    <img src={judge.imageUrl} className="w-full h-full object-cover" alt={judge.name} />
+                    <img
+                      src={judge.imageUrl}
+                      className="w-full h-full object-cover"
+                      alt={judge.name}
+                    />
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-[13px] font-serif font-bold text-[#355E3B] truncate">
@@ -223,7 +239,6 @@ const JudgesReligion = () => {
           </div>
         )}
 
-        {/* PRESENTATION TAB */}
         {activeTab === "PRESENTATION" && (
           <div className="max-w-3xl mx-auto space-y-4 animate-in fade-in zoom-in-95 duration-500">
             {presentations.map((item) => (
@@ -236,7 +251,9 @@ const JudgesReligion = () => {
               >
                 <div className="flex items-center gap-4">
                   <div className="p-3 bg-slate-50 rounded-xl text-[#355E3B] group-hover:bg-[#355E3B] group-hover:text-white transition-colors">
-                    {["mp4", "mpeg", "mov"].includes(item.fileType?.toLowerCase()) ? (
+                    {["mp4", "mpeg", "mov"].includes(
+                      item.fileType?.toLowerCase(),
+                    ) ? (
                       <PlayCircle size={20} />
                     ) : (
                       <FileText size={20} />
@@ -251,18 +268,22 @@ const JudgesReligion = () => {
                     </p>
                   </div>
                 </div>
-                <Download size={18} className="text-slate-300 group-hover:text-[#355E3B]" />
+                <Download
+                  size={18}
+                  className="text-slate-300 group-hover:text-[#355E3B]"
+                />
               </a>
             ))}
           </div>
         )}
 
-        {/* PROGRAM TAB */}
         {activeTab === "PROGRAM" && (
           <div className="max-w-3xl mx-auto animate-in fade-in slide-in-from-right-4 duration-500">
             <div
               className={`rounded-3xl p-8 md:p-12 relative overflow-hidden transition-all duration-700 ${
-                program?.isLocked ? "bg-[#1e293b] text-white" : "bg-[#355E3B] text-white shadow-xl"
+                program?.isLocked
+                  ? "bg-[#1e293b] text-white"
+                  : "bg-[#355E3B] text-white shadow-xl"
               }`}
             >
               <div className="relative z-10">
@@ -272,9 +293,12 @@ const JudgesReligion = () => {
                       {program?.isLocked ? "Under Review" : "Official Schedule"}
                     </h2>
                     <p className="text-white/40 text-[9px] font-bold uppercase tracking-[0.2em] mt-1">
-                      Court Proceedings
+                      {program?.isLocked
+                        ? "Confidential until release"
+                        : "Verified Program"}
                     </p>
                   </div>
+                  {/* Download PDF button - only visible if not locked */}
                   {program?.programFileUrl && !program?.isLocked && (
                     <a
                       href={program.programFileUrl}
@@ -292,31 +316,39 @@ const JudgesReligion = () => {
                     <div className="w-16 h-16 bg-white/5 border border-white/10 rounded-full flex items-center justify-center mb-4">
                       <Lock size={24} className="text-[#C5A059]" />
                     </div>
-                    <h3 className="text-xl font-serif italic text-white/90">Awaiting Release</h3>
+                    <h3 className="text-xl font-serif italic text-white/90">
+                      Awaiting Release
+                    </h3>
                     {program.scheduledRelease && (
                       <CountdownTimer targetDate={program.scheduledRelease} />
                     )}
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {program?.items?.map((item, index) => (
-                      <div
-                        key={index}
-                        className="flex items-start gap-6 p-4 hover:bg-white/5 rounded-xl transition-all border-l border-white/10 group"
-                      >
-                        <div className="flex items-center gap-2 text-[#C5A059] font-mono text-[10px] w-24 shrink-0 mt-1">
-                          <Clock size={12} /> {item.time}
+                    {program?.items?.length > 0 ? (
+                      program.items.map((item, index) => (
+                        <div
+                          key={index}
+                          className="flex items-start gap-6 p-4 hover:bg-white/5 rounded-xl transition-all border-l border-white/10 group"
+                        >
+                          <div className="flex items-center gap-2 text-[#C5A059] font-mono text-[10px] w-24 shrink-0 mt-1">
+                            <Clock size={12} /> {item.time}
+                          </div>
+                          <div className="flex-1">
+                            <h4 className="text-[15px] font-serif font-bold text-white/95 leading-snug group-hover:text-white">
+                              {item.event}
+                            </h4>
+                            <p className="text-white/30 text-[9px] font-bold uppercase mt-1 tracking-widest">
+                              {item.location}
+                            </p>
+                          </div>
                         </div>
-                        <div className="flex-1">
-                          <h4 className="text-[15px] font-serif font-bold text-white/95 leading-snug group-hover:text-white">
-                            {item.event}
-                          </h4>
-                          <p className="text-white/30 text-[9px] font-bold uppercase mt-1 tracking-widest">
-                            {item.location}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
+                      ))
+                    ) : (
+                      <p className="text-white/20 text-center py-10 italic">
+                        No items scheduled.
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
@@ -325,7 +357,6 @@ const JudgesReligion = () => {
         )}
       </main>
 
-      {/* 3. MODAL POPUP */}
       <BioModal
         isOpen={!!selectedJudge}
         onClose={() => setSelectedJudge(null)}

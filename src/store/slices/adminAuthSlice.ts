@@ -15,7 +15,7 @@ export interface User {
   name: string;
   email: string;
   role: "admin" | "judge" | "guest";
-  lastLogin?: string; // 👈 NEW: Added to track last activity
+  lastLogin?: string; 
 }
 
 interface AuthState {
@@ -44,10 +44,9 @@ export const loginUser = createAsyncThunk<
 >("auth/loginUser", async ({ pj }, { rejectWithValue }) => {
   try {
     const res = await api.post("/auth/login", { pj }, { withCredentials: true });
-    // This now returns { user: { ..., lastLogin }, ... }
     return res.data.user;
   } catch (err: any) {
-    const message = err.response?.data?.message || "Invalid PJ number.";
+    const message = err.response?.data?.message || "Invalid credentials.";
     return rejectWithValue({ message });
   }
 });
@@ -60,9 +59,7 @@ export const refreshUser = createAsyncThunk<User, void, { rejectValue: string }>
       const res = await api.post("/auth/refresh", {}, { withCredentials: true });
       return res.data.user;
     } catch (err: any) {
-      /* If the server returns a 401 with "Logged in on another device",
-         you can catch that specific message here if needed.
-      */
+      // Check if this was a security-based rejection
       const message = err.response?.data?.message || "NO_SESSION";
       return rejectWithValue(message);
     }
@@ -92,6 +89,7 @@ const authSlice = createSlice({
     clearError: (state) => {
       state.error = null;
     },
+    // Used by the interceptor to force a clean state
     clearUser: (state) => {
       state.user = null;
       state.loading = false;
@@ -113,7 +111,7 @@ const authSlice = createSlice({
         state.loading = false;
         state.user = action.payload;
         state.error = null;
-        state.isInitialized = true;
+        state.isInitialized = true; // Prevents AppContent from re-fetching
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.loading = false;
@@ -134,9 +132,11 @@ const authSlice = createSlice({
         state.loading = false;
         state.user = null;
         state.isInitialized = true;
-        // Optional: set error if kicked by another device
-        if (action.payload && action.payload !== "NO_SESSION") {
-            state.error = action.payload as string;
+        
+        // Handle "Kicked by another device" message specifically
+        const msg = action.payload as string;
+        if (msg && msg !== "NO_SESSION") {
+          state.error = msg;
         }
       })
 

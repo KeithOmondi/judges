@@ -36,7 +36,6 @@ const getPersistedActiveIds = (): string[] => {
     if (!saved || saved === "undefined") return [];
     return JSON.parse(saved);
   } catch (error) {
-    console.error("Local Storage Parse Error:", error);
     return [];
   }
 };
@@ -77,10 +76,9 @@ export const fetchUsers = createAsyncThunk(
   }
 );
 
-/* --- CREATE USER --- */
 export const createAdminUser = createAsyncThunk<
   IUser,
-  { name: string; pj: string; email?: string; password?: string; role: "admin" | "judge" | "guest"; cohort?: number },
+  { name: string; pj: string; email?: string; password?: string; role: string; cohort?: number },
   { rejectValue: string }
 >(
   "users/createAdminUser",
@@ -94,7 +92,6 @@ export const createAdminUser = createAsyncThunk<
   }
 );
 
-/* --- UPDATE USER (Role/Status) --- */
 export const updateAdminUser = createAsyncThunk(
   "users/updateUser",
   async ({ id, updates }: { id: string; updates: Partial<IUser> }, thunkAPI) => {
@@ -107,7 +104,6 @@ export const updateAdminUser = createAsyncThunk(
   }
 );
 
-/* --- EDIT USER DETAILS (Name/Email/Cohort/PJ) --- */
 export const editAdminDetails = createAsyncThunk(
   "users/editDetails",
   async ({ id, updates }: { id: string; updates: Partial<IUser> }, thunkAPI) => {
@@ -120,7 +116,6 @@ export const editAdminDetails = createAsyncThunk(
   }
 );
 
-/* --- DELETE USER --- */
 export const deleteAdminUser = createAsyncThunk(
   "users/deleteUser",
   async (id: string, thunkAPI) => {
@@ -156,6 +151,11 @@ const userSlice = createSlice({
     clearUserError: (state) => {
       state.error = null;
     },
+    resetUserSlice: (state) => {
+        state.profile = null;
+        state.users = [];
+        state.error = null;
+    },
     addToActiveConversations: (state, action: PayloadAction<string>) => {
       if (!state.activeConversationIds.includes(action.payload)) {
         state.activeConversationIds.push(action.payload);
@@ -164,51 +164,71 @@ const userSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-  builder
-    /* 1. All specific addCase calls MUST come first */
-    .addCase(fetchProfile.fulfilled, (state, action: PayloadAction<IUser>) => {
-      state.profile = action.payload;
-    })
-    .addCase(fetchUsers.pending, (state) => {
-      state.loading = true;
-    })
-    .addCase(fetchUsers.fulfilled, (state, action: PayloadAction<IUser[]>) => {
-      state.loading = false;
-      state.users = action.payload;
-    })
-    .addCase(fetchUsers.rejected, (state, action) => {
-      state.loading = false;
-      state.error = action.payload as string;
-    })
-    .addCase(createAdminUser.fulfilled, (state, action: PayloadAction<IUser>) => {
-      state.users.unshift(action.payload);
-    })
-    .addCase(deleteAdminUser.fulfilled, (state, action: PayloadAction<string>) => {
-      state.users = state.users.filter((u) => u._id !== action.payload);
-      state.activeConversationIds = state.activeConversationIds.filter((id) => id !== action.payload);
-      localStorage.setItem("active_chat_ids", JSON.stringify(state.activeConversationIds));
-    })
-    .addCase(fetchActiveConversations.fulfilled, (state, action: PayloadAction<any[]>) => {
-      const ids = action.payload.map((item) => item._id || item);
-      state.activeConversationIds = ids;
-      localStorage.setItem("active_chat_ids", JSON.stringify(ids));
-    })
+    builder
+      /* FETCH PROFILE */
+      .addCase(fetchProfile.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(fetchProfile.fulfilled, (state, action: PayloadAction<IUser>) => {
+        state.loading = false;
+        state.profile = action.payload;
+      })
+      .addCase(fetchProfile.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
 
-    /* 2. Add Matchers after all addCase calls */
-    .addMatcher(
-      (action) => [updateAdminUser.fulfilled.type, editAdminDetails.fulfilled.type].includes(action.type),
-      (state, action: PayloadAction<IUser>) => {
-        const index = state.users.findIndex((u) => u._id === action.payload._id);
-        if (index !== -1) {
-          state.users[index] = action.payload;
+      /* FETCH ALL USERS */
+      .addCase(fetchUsers.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(fetchUsers.fulfilled, (state, action: PayloadAction<IUser[]>) => {
+        state.loading = false;
+        state.users = action.payload;
+      })
+      .addCase(fetchUsers.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+
+      /* CREATE */
+      .addCase(createAdminUser.fulfilled, (state, action: PayloadAction<IUser>) => {
+        state.users.unshift(action.payload);
+      })
+
+      /* DELETE */
+      .addCase(deleteAdminUser.fulfilled, (state, action: PayloadAction<string>) => {
+        state.users = state.users.filter((u) => u._id !== action.payload);
+        state.activeConversationIds = state.activeConversationIds.filter((id) => id !== action.payload);
+        localStorage.setItem("active_chat_ids", JSON.stringify(state.activeConversationIds));
+      })
+
+      /* CONVERSATIONS */
+      .addCase(fetchActiveConversations.fulfilled, (state, action: PayloadAction<any[]>) => {
+        const ids = action.payload.map((item) => item._id || item);
+        state.activeConversationIds = ids;
+        localStorage.setItem("active_chat_ids", JSON.stringify(ids));
+      })
+
+      /* UPDATES (Matcher handles both simple role updates and deep detail edits) */
+      .addMatcher(
+        (action) => [updateAdminUser.fulfilled.type, editAdminDetails.fulfilled.type].includes(action.type),
+        (state, action: PayloadAction<IUser>) => {
+          // Update in the list
+          const index = state.users.findIndex((u) => u._id === action.payload._id);
+          if (index !== -1) {
+            state.users[index] = action.payload;
+          }
+          // Update the current user's profile if they edited themselves
+          if (state.profile?._id === action.payload._id) {
+            state.profile = action.payload;
+          }
+          state.loading = false;
+          state.error = null;
         }
-        if (state.profile?._id === action.payload._id) {
-          state.profile = action.payload;
-        }
-      }
-    );
-},
+      );
+  },
 });
 
-export const { clearUserError, addToActiveConversations } = userSlice.actions;
+export const { clearUserError, addToActiveConversations, resetUserSlice } = userSlice.actions;
 export default userSlice.reducer;

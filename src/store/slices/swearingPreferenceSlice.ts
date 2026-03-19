@@ -13,9 +13,10 @@ export interface Judge {
   _id: string;
   name: string;
   title: string;
-  bio: string; // Updated from 'description' to match common Bio naming
+  description: string; // Aligned with Mongoose Schema
   imageUrl: string;
   imagePublicId: string;
+  resourceType?: string;
 }
 
 export interface Presentation {
@@ -39,10 +40,10 @@ export interface ProgramItem {
 export interface ProgramData {
   items: ProgramItem[];
   scheduledRelease: string | null;
-  programFileUrl?: string;
+  programFileUrl?: string | null;
   programFilePublicId?: string;
   programFileResourceType?: string;
-  isLocked?: boolean;
+  isLocked?: boolean; // Returned by getCourtInfo logic
 }
 
 interface CeremonyState {
@@ -60,6 +61,8 @@ const initialState: CeremonyState = {
   program: {
     items: [],
     scheduledRelease: null,
+    programFileUrl: null,
+    isLocked: false,
   },
   loading: false,
   error: null,
@@ -70,6 +73,7 @@ const initialState: CeremonyState = {
     ASYNC THUNKS
 ===================================================== */
 
+// Fetch all info (respects admin/release time logic)
 export const fetchCeremonyInfo = createAsyncThunk<
   any,
   void,
@@ -81,6 +85,24 @@ export const fetchCeremonyInfo = createAsyncThunk<
   } catch (error: any) {
     return thunkAPI.rejectWithValue(
       error.response?.data?.message || "Failed to fetch ceremony data",
+    );
+  }
+});
+
+// Update Program (Items, Schedule, and File)
+export const updateProgram = createAsyncThunk<
+  any,
+  FormData,
+  { rejectValue: string }
+>("ceremony/updateProgram", async (formData, thunkAPI) => {
+  try {
+    const response = await api.put(`/oath/court-info/program`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return response.data; // Returns { message, program }
+  } catch (error: any) {
+    return thunkAPI.rejectWithValue(
+      error.response?.data?.message || "Failed to update program",
     );
   }
 });
@@ -102,7 +124,6 @@ export const addJudgeBio = createAsyncThunk<
   }
 });
 
-// NEW: Update Judge Bio (Handles Text and/or Image)
 export const updateJudgeBio = createAsyncThunk<
   any,
   { judgeId: string; formData: FormData },
@@ -137,23 +158,6 @@ export const addPresentation = createAsyncThunk<
   }
 });
 
-export const updateProgram = createAsyncThunk<
-  any,
-  FormData,
-  { rejectValue: string }
->("ceremony/updateProgram", async (formData, thunkAPI) => {
-  try {
-    const response = await api.put(`/oath/court-info/program`, formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
-    return response.data;
-  } catch (error: any) {
-    return thunkAPI.rejectWithValue(
-      error.response?.data?.message || "Failed to update program",
-    );
-  }
-});
-
 export const deleteCeremonyItem = createAsyncThunk<
   any,
   { type: "judges" | "presentations"; id: string },
@@ -184,6 +188,7 @@ const ceremonySlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      // Fetch Logic
       .addCase(fetchCeremonyInfo.pending, (state) => {
         state.loading = true;
       })
@@ -193,17 +198,38 @@ const ceremonySlice = createSlice({
         state.presentations = action.payload.presentations || [];
         state.program = action.payload.program || initialState.program;
       })
-      // The Matchers below handle addJudge, updateJudge, updateProgram, and deleteItem
+
+      // Universal Success Matcher (Updates program, judges, or presentations)
       .addMatcher(
         (action) => action.type.endsWith("/fulfilled") && action.type !== "ceremony/fetchAll/fulfilled",
         (state, action: PayloadAction<any>) => {
           state.loading = false;
           state.success = true;
-          // Sync state with the updated document returned from backend
-          const data = action.payload.data || action.payload;
+          
+          const payload = action.payload;
+          
+          // If the backend returns the full document (like in delete/add judge)
+          const data = payload.data || payload;
+          
           if (data.judges) state.judges = data.judges;
           if (data.presentations) state.presentations = data.presentations;
-          if (data.program) state.program = data.program;
+          
+          // Specific check for the updateProgram response { message, program }
+          if (data.program) {
+            state.program = {
+                ...state.program,
+                ...data.program
+            };
+          }
+        }
+      )
+      // Universal Pending/Error Matchers
+      .addMatcher(
+        (action) => action.type.endsWith("/pending") && action.type !== "ceremony/fetchAll/pending",
+        (state) => {
+          state.loading = true;
+          state.error = null;
+          state.success = false;
         }
       )
       .addMatcher(
@@ -211,14 +237,6 @@ const ceremonySlice = createSlice({
         (state, action: PayloadAction<any>) => {
           state.loading = false;
           state.error = action.payload || "An unexpected error occurred";
-        }
-      )
-      .addMatcher(
-        (action) => action.type.endsWith("/pending") && action.type !== "ceremony/fetchAll/pending",
-        (state) => {
-          state.loading = true;
-          state.error = null;
-          state.success = false;
         }
       );
   },

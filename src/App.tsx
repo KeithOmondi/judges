@@ -5,9 +5,9 @@ import { Toaster } from "react-hot-toast";
 
 import AppRoutes from "./routes/AppRoutes";
 import { store, type AppDispatch, type RootState } from "./store/store";
-import { refreshUser } from "./store/slices/adminAuthSlice";
 import { disconnectSocket, initSocket } from "./services/socket";
 import { Loader2 } from "lucide-react";
+import { refreshUser } from "./store/slices/adminAuthSlice";
 
 /* =====================================================
     APP CONTENT
@@ -16,56 +16,57 @@ import { Loader2 } from "lucide-react";
 const AppContent = () => {
   const dispatch = useDispatch<AppDispatch>();
 
+  // Refs to track initialization and prevent duplicate calls
   const socketInitialized = useRef(false);
   const authChecked = useRef(false);
 
   const { user, isInitialized } = useSelector((state: RootState) => state.auth);
 
   /* =====================================================
-      AUTH SESSION RESTORE
-  ===================================================== */
-  /* =====================================================
       AUTH SESSION RESTORE (Refined)
-===================================================== */
-useEffect(() => {
-  // If we already have a user (from a successful login), 
-  // we don't need to trigger a refresh check on mount.
-  if (user) {
-    authChecked.current = true;
-    return; 
-  }
-
-  if (!authChecked.current) {
-    authChecked.current = true;
-    dispatch(refreshUser());
-  }
-}, [dispatch, user]); // Added user to dependency array
-
-  /* =====================================================
-      SOCKET MANAGEMENT
+      Prevents race conditions where background fetches hit 
+      401s before the session is fully marked as 'ready'.
   ===================================================== */
   useEffect(() => {
-    if (!user?._id) {
-      disconnectSocket();
-      socketInitialized.current = false;
+    // 1. If we are already initialized (from login or a previous refresh), stop.
+    if (isInitialized) {
+      authChecked.current = true;
       return;
     }
 
-    if (!socketInitialized.current) {
-      initSocket(user._id);
-      socketInitialized.current = true;
+    // 2. If we haven't checked the session yet, do it once.
+    if (!authChecked.current) {
+      authChecked.current = true;
+      dispatch(refreshUser());
     }
-  }, [user]);
+  }, [dispatch, isInitialized]);
 
   /* =====================================================
-      LOADING STATE
+      SOCKET MANAGEMENT
+      Strictly synced with the user's presence.
+  ===================================================== */
+  useEffect(() => {
+    if (user?._id) {
+      if (!socketInitialized.current) {
+        initSocket(user._id);
+        socketInitialized.current = true;
+      }
+    } else {
+      // If user logs out or session is lost, cleanup immediately
+      disconnectSocket();
+      socketInitialized.current = false;
+    }
+  }, [user?._id]);
+
+  /* =====================================================
+      INITIAL LOADING STATE
   ===================================================== */
   if (!isInitialized) {
     return (
       <div className="min-h-screen bg-[#060b13] flex flex-col items-center justify-center gap-4">
         <Loader2 className="animate-spin text-[#c5a059]" size={40} />
         <p className="text-[10px] font-black text-gray-500 uppercase tracking-[0.3em]">
-          Initializing...
+          Initializing Secure Session...
         </p>
       </div>
     );
@@ -93,9 +94,11 @@ const App = () => {
           toastOptions={{
             duration: 4000,
             style: {
-              borderRadius: "8px",
-              background: "#333",
+              borderRadius: "4px",
+              background: "#1e293b",
               color: "#fff",
+              fontSize: "12px",
+              border: "1px solid #334155",
             },
           }}
         />

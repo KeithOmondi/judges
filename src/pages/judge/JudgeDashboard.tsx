@@ -15,8 +15,9 @@ import {
   ArrowRight,
   Clock,
   Lock,
-  ShieldCheck, // 🛡️ Added for security visualization
-  History     // 🕒 Added for last login visualization
+  ShieldCheck,
+  History,
+  Unlock
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -39,13 +40,13 @@ const StatCard = ({
   <div className={`bg-white border-l-4 ${locked ? 'border-l-slate-300' : urgent ? 'border-l-[#C5A059]' : 'border-l-[#355E3B]'} border border-slate-200 p-6 rounded-sm relative overflow-hidden group transition-all duration-300 shadow-sm hover:shadow-md`}>
     <p className="text-slate-500 text-[10px] uppercase font-bold tracking-[0.15em] mb-4 flex justify-between items-center">
       {title}
-      {locked && <Lock size={10} className="text-slate-400" />}
+      {locked ? <Lock size={10} className="text-slate-400" /> : !locked && title === "Programme" ? <Unlock size={10} className="text-[#C5A059]" /> : null}
     </p>
     <div className="flex items-baseline gap-2">
       {loading ? (
         <Loader2 className="animate-spin text-[#355E3B]" size={24} />
       ) : (
-        <h3 className={`text-[#355E3B] text-5xl font-serif transition-colors duration-300 ${locked ? 'text-slate-300' : urgent && value !== 0 ? 'text-[#C5A059]' : ''}`}>
+        <h3 className={`text-[#355E3B] text-5xl font-serif transition-colors duration-300 ${locked ? 'text-slate-300' : urgent ? 'text-[#C5A059]' : ''}`}>
           {value}
         </h3>
       )}
@@ -86,14 +87,10 @@ const JudgeDashboardPage = () => {
 
   /* -------------------- LOGIC MEMOS -------------------- */
   
-  // New: Format the Last Login timestamp for the header
   const lastLoginFormatted = useMemo(() => {
     if (!user?.lastLogin) return "First session";
     return new Date(user.lastLogin).toLocaleString('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit'
+      day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
     });
   }, [user?.lastLogin]);
 
@@ -139,7 +136,6 @@ const JudgeDashboardPage = () => {
 
   const isOngoing = displayEvent?.status === "ONGOING";
   const displayName = user?.name || "Justice";
-
   const startDate = displayEvent ? new Date(displayEvent.startDate) : null;
   const endDate = displayEvent ? new Date(displayEvent.endDate) : null;
   const isMultiDay = startDate && endDate && startDate.toDateString() !== endDate.toDateString();
@@ -159,7 +155,6 @@ const JudgeDashboardPage = () => {
               Welcome, <span className="capitalize">Judge {displayName}</span>
             </h1>
             
-            {/* 🔐 SESSION SECURITY BADGE */}
             <div className="flex flex-wrap items-center gap-4 text-slate-500">
                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-slate-100 rounded text-[10px] font-bold uppercase tracking-wider border border-slate-200">
                   <ShieldCheck size={12} className="text-[#355E3B]" />
@@ -196,9 +191,7 @@ const JudgeDashboardPage = () => {
             <StatCard
               title="Messages"
               value={messageStats.unread}
-              subtext={messageStats.unread > 0 
-                ? `${messageStats.unread} Unread Messages` 
-                : "No pending alerts"}
+              subtext={messageStats.unread > 0 ? `${messageStats.unread} Unread Messages` : "No pending alerts"}
               loading={chatLoading && groups.length === 0}
               urgent={messageStats.unread > 0}
             />
@@ -213,22 +206,22 @@ const JudgeDashboardPage = () => {
             />
           </Link>
 
-          {/* DYNAMIC PROGRAM CARD WITH LOCK STATE */}
+          {/* UPDATED DYNAMIC PROGRAMME CARD */}
           <Link 
             to={program?.isLocked ? "#" : "/judge/documents"}
-            className={program?.isLocked ? "cursor-not-allowed" : ""}
+            className={program?.isLocked ? "cursor-not-allowed" : "cursor-pointer"}
             onClick={(e) => program?.isLocked && e.preventDefault()}
           >
             <StatCard
               title="Programme"
-              value={program?.isLocked ? "LOCKED" : "LOCKED"}
+              value={program?.isLocked ? "LOCKED" : "ACTIVE"}
               subtext={
                 program?.isLocked 
                 ? "Awaiting Release Time" 
-                : `${program?.items?.length || 0} Scheduled Sessions`
+                : "Ceremony Schedule Available"
               }
               loading={ceremonyLoading && !program}
-              urgent={!program?.isLocked && program?.items?.length > 0}
+              urgent={!program?.isLocked}
               locked={program?.isLocked}
             />
           </Link>
