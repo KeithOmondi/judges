@@ -13,30 +13,32 @@ const Login: React.FC = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
-  const { user, loading, error } = useAppSelector(
+  const { user, loading, error, isInitialized } = useAppSelector(
     (state: RootState) => state.auth
   );
 
-  /* ===========================
-      NORMAL ROLE REDIRECTION
-  =========================== */
+  /* =====================================================
+      ROLE-BASED REDIRECTION & SESSION CHECK
+      If user is already logged in, skip the login screen.
+  ===================================================== */
   useEffect(() => {
-    if (!user) return;
-
-    switch (user.role) {
-      case "admin":
-        navigate("/admin/dashboard", { replace: true });
-        break;
-      case "judge":
-        navigate("/judge/dashboard", { replace: true });
-        break;
-      case "guest":
-        navigate("/guest/dashboard", { replace: true });
-        break;
-      default:
-        navigate("/unauthorized", { replace: true });
+    // Only redirect if we have a user and initialization is finished
+    if (isInitialized && user) {
+      switch (user.role) {
+        case "admin":
+          navigate("/admin/dashboard", { replace: true });
+          break;
+        case "judge":
+          navigate("/judge/dashboard", { replace: true });
+          break;
+        case "guest":
+          navigate("/guest/dashboard", { replace: true });
+          break;
+        default:
+          navigate("/unauthorized", { replace: true });
+      }
     }
-  }, [user, navigate]);
+  }, [user, navigate, isInitialized]);
 
   /* ===========================
       ERROR TOAST HANDLING
@@ -70,15 +72,21 @@ const Login: React.FC = () => {
 
       toast.success("Identity Verified", { id: toastId });
     } catch (err: any) {
+      // The error is already handled by the slice, but unwrap() lets us catch it here for the toast
       toast.error(err?.message || "Invalid PJ Number", { id: toastId });
     }
   };
 
+  // Optional: Show nothing while checking if the user is already authenticated
+  if (!isInitialized) return null;
+
   return (
     <div className="h-screen w-screen overflow-hidden bg-slate-50 flex items-center justify-center relative fixed inset-0">
+      {/* Decorative Borders */}
       <div className="absolute top-0 left-0 w-full h-2 bg-[#355E3B] z-50" />
       <div className="absolute bottom-0 left-0 w-full h-2 bg-[#C5A059] z-50" />
 
+      {/* Background Watermark */}
       <Scale
         className="absolute -right-24 -bottom-24 text-slate-200/50 rotate-[-15deg] pointer-events-none"
         size={400}
