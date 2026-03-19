@@ -80,7 +80,7 @@ export const fetchAllMessages = createAsyncThunk<
   { page?: number; limit?: number; isBroadcast?: boolean; receiverId?: string }
 >("adminChat/fetchAllMessages", async (params, { rejectWithValue }) => {
   try {
-    const { data } = await api.get("/chat/admin/messages/all", { params });
+    const { data } = await api.get("/chat/admin/messages", { params });
     return data;
   } catch (err: any) {
     return rejectWithValue(err.response?.data?.message || "Failed to fetch logs");
