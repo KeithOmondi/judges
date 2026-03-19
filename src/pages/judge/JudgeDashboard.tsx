@@ -220,8 +220,8 @@ const JudgeDashboardPage = () => {
             onClick={(e) => program?.isLocked && e.preventDefault()}
           >
             <StatCard
-              title="Program"
-              value={program?.isLocked ? "LOCKED" : "ACTIVE"}
+              title="Programme"
+              value={program?.isLocked ? "LOCKED" : "LOCKED"}
               subtext={
                 program?.isLocked 
                 ? "Awaiting Release Time" 
