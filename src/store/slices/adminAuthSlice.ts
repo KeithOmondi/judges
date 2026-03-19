@@ -1,4 +1,3 @@
-// src/store/slices/adminAuthSlice.ts
 import {
   createSlice,
   createAsyncThunk,
@@ -16,6 +15,7 @@ export interface User {
   name: string;
   email: string;
   role: "admin" | "judge" | "guest";
+  lastLogin?: string; // 👈 NEW: Added to track last activity
 }
 
 interface AuthState {
@@ -36,7 +36,7 @@ const initialState: AuthState = {
     ASYNC THUNKS
 =========================== */
 
-/* ---------- LOGIN (PJ-only) ---------- */
+/* ---------- LOGIN ---------- */
 export const loginUser = createAsyncThunk<
   User,
   { pj: string },
@@ -44,6 +44,7 @@ export const loginUser = createAsyncThunk<
 >("auth/loginUser", async ({ pj }, { rejectWithValue }) => {
   try {
     const res = await api.post("/auth/login", { pj }, { withCredentials: true });
+    // This now returns { user: { ..., lastLogin }, ... }
     return res.data.user;
   } catch (err: any) {
     const message = err.response?.data?.message || "Invalid PJ number.";
@@ -58,8 +59,12 @@ export const refreshUser = createAsyncThunk<User, void, { rejectValue: string }>
     try {
       const res = await api.post("/auth/refresh", {}, { withCredentials: true });
       return res.data.user;
-    } catch (err) {
-      return rejectWithValue("NO_SESSION");
+    } catch (err: any) {
+      /* If the server returns a 401 with "Logged in on another device",
+         you can catch that specific message here if needed.
+      */
+      const message = err.response?.data?.message || "NO_SESSION";
+      return rejectWithValue(message);
     }
   }
 );
@@ -83,15 +88,14 @@ export const logoutUser = createAsyncThunk<void, void, { rejectValue: string }>(
 const authSlice = createSlice({
   name: "auth",
   initialState,
-
   reducers: {
     clearError: (state) => {
       state.error = null;
     },
     clearUser: (state) => {
       state.user = null;
-      state.loading = false; // Stop any active loaders
-      state.isInitialized = true; // Gate is opened
+      state.loading = false;
+      state.isInitialized = true;
     },
     resetAuthFlags: (state) => {
       state.error = null;
@@ -126,34 +130,25 @@ const authSlice = createSlice({
         state.user = action.payload;
         state.isInitialized = true;
       })
-      .addCase(refreshUser.rejected, (state) => {
+      .addCase(refreshUser.rejected, (state, action) => {
         state.loading = false;
         state.user = null;
-        state.isInitialized = true; // Crucial: Stop hanging if no session exists
+        state.isInitialized = true;
+        // Optional: set error if kicked by another device
+        if (action.payload && action.payload !== "NO_SESSION") {
+            state.error = action.payload as string;
+        }
       })
 
       /* ---------- LOGOUT ---------- */
-      .addCase(logoutUser.pending, (state) => {
-        state.loading = true;
-      })
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;
         state.loading = false;
         state.error = null;
         state.isInitialized = true;
-      })
-      .addCase(logoutUser.rejected, (state) => {
-        state.loading = false;
-        state.user = null;
-        state.isInitialized = true;
       });
   },
 });
 
-/* ===========================
-    EXPORTS
-=========================== */
-
 export const { clearError, clearUser, resetAuthFlags } = authSlice.actions;
-
 export default authSlice.reducer;

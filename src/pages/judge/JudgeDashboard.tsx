@@ -14,7 +14,9 @@ import {
   Activity,
   ArrowRight,
   Clock,
-  Lock
+  Lock,
+  ShieldCheck, // 🛡️ Added for security visualization
+  History     // 🕒 Added for last login visualization
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -64,9 +66,8 @@ const JudgeDashboardPage = () => {
   const { groups, loading: chatLoading } = useAppSelector((state) => state.userChat);
   const { program, loading: ceremonyLoading } = useAppSelector((state) => state.ceremony);
 
-  /* -------------------- DATA FETCHING & SILENT REFRESH -------------------- */
+  /* -------------------- DATA FETCHING -------------------- */
   useEffect(() => {
-    // Initial Fetch
     if (notices.length === 0) dispatch(fetchNotices(undefined));
     if (events.length === 0) dispatch(fetchEvents({ filter: "ALL" }));
     if (groups.length === 0) {
@@ -74,11 +75,8 @@ const JudgeDashboardPage = () => {
       dispatch(fetchUserMessages({}));
     }
     
-    // Initial Ceremony Fetch
     dispatch(fetchCeremonyInfo());
 
-    // SILENT REFRESH LOGIC:
-    // Check for ceremony updates every 60 seconds (especially useful for countdowns/locks)
     const refreshInterval = setInterval(() => {
       dispatch(fetchCeremonyInfo());
     }, 60000); 
@@ -87,6 +85,18 @@ const JudgeDashboardPage = () => {
   }, [dispatch, notices.length, events.length, groups.length]);
 
   /* -------------------- LOGIC MEMOS -------------------- */
+  
+  // New: Format the Last Login timestamp for the header
+  const lastLoginFormatted = useMemo(() => {
+    if (!user?.lastLogin) return "First session";
+    return new Date(user.lastLogin).toLocaleString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }, [user?.lastLogin]);
+
   const activeNotices = useMemo(() => {
     const now = new Date();
     return notices.filter((notice: INotice) => {
@@ -144,11 +154,24 @@ const JudgeDashboardPage = () => {
         
         {/* HEADER */}
         <div className="flex flex-col md:flex-row md:items-end justify-between border-b border-slate-200 pb-6 gap-4">
-          <div className="space-y-1">
+          <div className="space-y-2">
             <h1 className="text-3xl md:text-4xl font-serif text-[#355E3B]">
               Welcome, <span className="capitalize">Judge {displayName}</span>
             </h1>
+            
+            {/* 🔐 SESSION SECURITY BADGE */}
+            <div className="flex flex-wrap items-center gap-4 text-slate-500">
+               <div className="flex items-center gap-1.5 px-2 py-0.5 bg-slate-100 rounded text-[10px] font-bold uppercase tracking-wider border border-slate-200">
+                  <ShieldCheck size={12} className="text-[#355E3B]" />
+                  Secure Session
+               </div>
+               <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider">
+                  <History size={12} className="text-[#C5A059]" />
+                  Last Activity: <span className="text-slate-700">{lastLoginFormatted}</span>
+               </div>
+            </div>
           </div>
+          
           <div className="text-left hidden md:block">
             <p className="text-[10px] font-bold text-slate-400 uppercase">Current Session</p>
             <p className="text-sm font-serif text-[#355E3B]">
