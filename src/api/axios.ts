@@ -1,6 +1,5 @@
 import axios, { type AxiosRequestConfig } from "axios";
 
-// Define an interface for our queue items
 interface FailedRequest {
   resolve: (value: any) => void;
   reject: (reason?: any) => void;
@@ -10,12 +9,13 @@ interface FailedRequest {
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
   withCredentials: true,
-  timeout: 60000, 
+  timeout: 60000,
 });
 
-let logoutHandler: () => void = () => {};
+let logoutHandler: (reason?: string) => void = () => {};
 
-export const injectLogout = (handler: () => void) => {
+// Updated to allow passing a reason to the UI (e.g., "Logged in elsewhere")
+export const injectLogout = (handler: (reason?: string) => void) => {
   logoutHandler = handler;
 };
 
@@ -27,7 +27,6 @@ const processQueue = (error: any = null) => {
     if (error) {
       prom.reject(error);
     } else {
-      // Use api.request to ensure headers/body are preserved correctly
       prom.resolve(api.request(prom.originalRequest));
     }
   });
@@ -38,22 +37,40 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    const errorMessage = error.response?.data?.message;
 
-    if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
+    /* -----------------------------------------------------------
+       1️⃣ THE "KICKOUT" CHECK (Priority #1)
+       If the server says someone else logged in, do NOT 
+       attempt a refresh. Kill the session immediately.
+    ----------------------------------------------------------- */
+    if (
+      error.response?.status === 401 &&
+      errorMessage?.includes("another device")
+    ) {
+      isRefreshing = false;
+      failedQueue = [];
+      logoutHandler(
+        "Your account was accessed from another device. For security, you have been logged out.",
+      );
       return Promise.reject(error);
     }
 
-    // 401 Unauthorized Logic
+    if (error.code === "ECONNABORTED" || error.message.includes("timeout")) {
+      return Promise.reject(error);
+    }
+
+    /* -----------------------------------------------------------
+       2️⃣ STANDARD REFRESH LOGIC
+    ----------------------------------------------------------- */
     if (error.response?.status === 401 && !originalRequest._retry) {
-      
-      // If we are already refreshing, wait in line
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject, originalRequest });
         });
       }
 
-      // If the 401 came FROM the refresh endpoint itself, kill the session
+      // If refresh fails itself, logout
       if (originalRequest.url?.includes("/auth/refresh")) {
         isRefreshing = false;
         logoutHandler();
@@ -64,25 +81,32 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        // Use the base axios to avoid recursion
         await axios.post(
           `${import.meta.env.VITE_API_URL}/auth/refresh`,
           {},
-          { withCredentials: true }
+          { withCredentials: true },
         );
 
         isRefreshing = false;
         processQueue(null);
-        
+
         return api.request(originalRequest);
-      } catch (err) {
+      } catch (err: any) {
         isRefreshing = false;
         processQueue(err);
-        logoutHandler(); // This is what's throwing you back to login
+
+        // Specific check for refresh-path kickout
+        const refreshErrMessage = err.response?.data?.message;
+        logoutHandler(
+          refreshErrMessage?.includes("another device")
+            ? "Session invalidated by another login."
+            : undefined,
+        );
+
         return Promise.reject(err);
       }
     }
 
     return Promise.reject(error);
-  }
+  },
 );

@@ -143,7 +143,7 @@ const JudgesReligion = () => {
 
   const tabs = [
     { id: "PROGRAM", label: "Program", icon: <Calendar size={14} /> },
-    { id: "BIO", label: "Biographies", icon: <User size={14} /> },
+    { id: "BIO", label: "Bio", icon: <User size={14} /> },
     { id: "PRESENTATION", label: "Presentations", icon: <PresentationIcon size={14} /> },
   ];
 
